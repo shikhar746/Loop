@@ -104,7 +104,7 @@ export function InboxView() {
         }
       />
 
-      {classify.running && <ClassifyProgress done={classify.done} total={classify.total} />}
+      {classify.running && <ClassifyProgress done={classify.done} total={classify.total} resumesAt={classify.resumesAt} />}
 
       <div className={r1.className} style={r1.style}>
         <InboxToolbar

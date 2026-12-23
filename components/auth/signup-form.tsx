@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { useForm } from "react-hook-form";
@@ -16,9 +17,11 @@ import { applyApiErrors } from "@/lib/form-errors";
 import { signupSchema, type SignupInput } from "@/lib/validators/auth";
 import { reveal } from "@/lib/reveal";
 import { AuthDivider, GoogleButton } from "./google-button";
+import { ResendVerification } from "./resend-verification";
 
 export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
   const router = useRouter();
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const form = useForm({
     resolver: zodResolver(signupSchema),
     defaultValues: { name: "", email: "", password: "", workspaceName: "" },
@@ -27,7 +30,11 @@ export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
   async function onSubmit(values: SignupInput) {
     form.clearErrors("root");
     try {
-      await signup(values);
+      const created = await signup(values);
+      if (created.verificationRequired) {
+        setSentTo(created.user.email);
+        return;
+      }
     } catch (err) {
       const e = toApiError(err);
       if (e.status === 409) {
@@ -48,6 +55,24 @@ export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
 
   const rootError = form.formState.errors.root?.message;
   const r = reveal(0);
+
+  if (sentTo) {
+    return (
+      <Card className={`w-full max-w-md ${r.className}`} style={r.style}>
+        <CardHeader className="space-y-2">
+          <p className="eyebrow">One more step</p>
+          <CardTitle className="display-wonk text-4xl font-black">Check your inbox</CardTitle>
+          <CardDescription>
+            We sent a link to <span className="font-medium text-foreground">{sentTo}</span>. Open it to confirm your email and
+            sign in. It works for 24 hours.
+          </CardDescription>
+        </CardHeader>
+        <CardFooter>
+          <ResendVerification email={sentTo} />
+        </CardFooter>
+      </Card>
+    );
+  }
 
   return (
     <Card className={`w-full max-w-md ${r.className}`} style={r.style}>

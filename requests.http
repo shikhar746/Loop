@@ -39,6 +39,18 @@ Content-Type: application/json
 
 { "name": "", "email": "not-an-email", "password": "short", "workspaceName": "" }
 
+### Confirm an email address (token from the emailed link) → 200; 400 if the link is used or expired
+POST {{baseUrl}}/api/auth/verify-email
+Content-Type: application/json
+
+{ "token": "TOKEN_FROM_THE_EMAILED_LINK", "password": "a-long-password" }
+
+### Send another link → always 200, whether or not the address has an account
+POST {{baseUrl}}/api/auth/resend-verification
+Content-Type: application/json
+
+{ "email": "founder@example.com" }
+
 ###############################################################################
 # ISOLATION 1: no session → 401
 # (If you've signed in before, run "Sign out" at the bottom first.)

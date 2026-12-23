@@ -56,18 +56,46 @@ model Workspace {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  name         String
-  email        String    @unique
-  passwordHash String
-  role         Role      @default(VIEWER)
-  workspaceId  String
-  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  createdAt    DateTime  @default(now())
-  reports      Report[]
-  imports      Import[]
+  id                 String              @id @default(cuid())
+  name               String
+  email              String              @unique
+  passwordHash       String
+  role               Role                @default(VIEWER)
+  workspaceId        String
+  workspace          Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt          DateTime            @default(now())
+  reports            Report[]
+  imports            Import[]
+  /// When this person proved they own the address: by the emailed link or by signing in with Google.
+  emailVerifiedAt    DateTime?
+  /// Set on sign-up while email verification is on: password sign-in is blocked until emailVerifiedAt is set.
+  /// False for accounts made before verification existed, so nobody is locked out.
+  mustVerifyEmail    Boolean             @default(false)
+  /// Copied into the session. Raising it signs the user out everywhere.
+  sessionVersion     Int                 @default(0)
+  emailVerifications EmailVerification[]
 
   @@index([workspaceId])
+}
+
+/// A pending "confirm your email" link. Only the token's SHA-256 is stored; the row is deleted when used.
+model EmailVerification {
+  tokenHash String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Fixed-window request counters (lib/rate-limit.ts). Keys hold ids or hashes, never raw emails or IP addresses.
+model RateLimit {
+  key         String   @id
+  count       Int
+  windowStart DateTime
+
+  @@index([windowStart])
 }
 
 model Feedback {

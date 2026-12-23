@@ -25,7 +25,14 @@ export type Member = { id: string; name: string; email: string; role: Role; crea
 
 export type Me = Member & { workspace: { id: string; name: string } };
 
-export type SignupResponse = { user: Member; workspace: { id: string; name: string } };
+export type SignupResponse = {
+  user: Member;
+  workspace: { id: string; name: string };
+  /** True: the person must open the emailed link before they can sign in. */
+  verificationRequired: boolean;
+};
+
+export type CreatedMember = Member & { verificationRequired: boolean };
 
 // ---- Feedback ----
 

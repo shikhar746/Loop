@@ -191,8 +191,15 @@ const PREVIEW_CELL_CHARS = 200;
 /** The analyst is waiting, so a slow AI falls back to choosing by hand. */
 const SUGGEST_TIMEOUT_MS = 20_000;
 
-/** Reads the file and suggests a column mapping: known names first, then one AI suggestion. Saves nothing. */
-export async function previewFeedbackCsv(workspaceId: string, file: CsvFile): Promise<ImportPreview> {
+/**
+ * Reads the file and suggests a column mapping: known names first, then one AI suggestion. Saves nothing.
+ * `beforeAi` runs only if the AI is needed; if it throws (AI limit reached), the analyst maps by hand.
+ */
+export async function previewFeedbackCsv(
+  workspaceId: string,
+  file: CsvFile,
+  beforeAi?: () => Promise<void>,
+): Promise<ImportPreview> {
   const previous = await findImportByHash(workspaceId, hashOf(file));
   if (previous) throw alreadyImported(previous);
 
@@ -208,6 +215,7 @@ export async function previewFeedbackCsv(workspaceId: string, file: CsvFile): Pr
 
   let timer: NodeJS.Timeout | undefined;
   try {
+    await beforeAi?.();
     const suggested = await Promise.race([
       suggestColumnMapping(headers, sampleRows),
       new Promise<never>((_, reject) => {

@@ -9,6 +9,7 @@ export type ErrorCode =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
+  | "RATE_LIMITED"
   | "AI_UNAVAILABLE"
   | "INTERNAL";
 
@@ -30,6 +31,9 @@ export const notFound = (what = "Resource") => new AppError(404, "NOT_FOUND", `$
 export const conflict = (message: string) => new AppError(409, "CONFLICT", message);
 export const badRequest = (message: string, details?: unknown) =>
   new AppError(400, "VALIDATION_ERROR", message, details);
+/** `details.retryAfterSeconds` tells the browser how long to wait; the same number goes in the Retry-After header. */
+export const rateLimited = (message: string, retryAfterSeconds: number) =>
+  new AppError(429, "RATE_LIMITED", message, { retryAfterSeconds });
 export const aiUnavailable = (message = "The AI service is unavailable right now. Please try again shortly.") =>
   new AppError(502, "AI_UNAVAILABLE", message);
 
@@ -43,7 +47,11 @@ export function toErrorResponse(err: unknown): NextResponse {
     return NextResponse.json(errorBody("VALIDATION_ERROR", "Some fields are invalid.", details), { status: 400 });
   }
   if (err instanceof AppError) {
-    return NextResponse.json(errorBody(err.code, err.message, err.details), { status: err.status });
+    const retryAfter = err.code === "RATE_LIMITED" ? (err.details as { retryAfterSeconds: number }).retryAfterSeconds : undefined;
+    return NextResponse.json(errorBody(err.code, err.message, err.details), {
+      status: err.status,
+      ...(retryAfter !== undefined ? { headers: { "Retry-After": String(retryAfter) } } : {}),
+    });
   }
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === "P2002") {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { useForm } from "react-hook-form";
@@ -11,9 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { loginSchema } from "@/lib/validators/auth";
+import { EMAIL_NOT_VERIFIED, TOO_MANY_ATTEMPTS, loginSchema } from "@/lib/validators/auth";
 import { reveal } from "@/lib/reveal";
 import { AuthDivider, GoogleButton, oauthErrorMessage } from "./google-button";
+import { ResendVerification } from "./resend-verification";
 
 export function LoginForm({
   callbackUrl,
@@ -25,6 +27,7 @@ export function LoginForm({
   oauthError?: string;
 }) {
   const router = useRouter();
+  const [unverified, setUnverified] = useState<string | null>(null);
   const form = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
@@ -32,7 +35,17 @@ export function LoginForm({
 
   async function onSubmit(values: { email: string; password: string }) {
     form.clearErrors("root");
+    setUnverified(null);
     const res = await signIn("credentials", { redirect: false, email: values.email, password: values.password });
+    if (res?.error === EMAIL_NOT_VERIFIED) {
+      form.setError("root", { message: "Confirm your email first. Open the link we sent you, then sign in." });
+      setUnverified(values.email);
+      return;
+    }
+    if (res?.error === TOO_MANY_ATTEMPTS) {
+      form.setError("root", { message: "Too many sign-in attempts. Wait 15 minutes, then try again." });
+      return;
+    }
     if (!res || res.error) {
       form.setError("root", {
         message: res?.error === "CredentialsSignin" || res?.status === 401
@@ -71,6 +84,7 @@ export function LoginForm({
                   <AlertDescription>{rootError}</AlertDescription>
                 </Alert>
               )}
+              {unverified && <ResendVerification email={unverified} />}
               <FormField
                 control={form.control}
                 name="email"

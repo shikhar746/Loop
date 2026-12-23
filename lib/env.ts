@@ -25,6 +25,9 @@ const envSchema = z.object({
   // Empty strings (as copied from .env.example) mean "not configured".
   GOOGLE_CLIENT_ID: z.string().trim().optional().transform((v) => v || undefined),
   GOOGLE_CLIENT_SECRET: z.string().trim().optional().transform((v) => v || undefined),
+  // Optional email verification at sign-up, sent through resend.com. Both must be set to turn it on.
+  RESEND_API_KEY: z.string().trim().optional().transform((v) => v || undefined),
+  EMAIL_FROM: z.string().trim().optional().transform((v) => v || undefined),
   EMBEDDING_DIMENSIONS: z.coerce
     .number()
     .int()
@@ -83,3 +86,6 @@ export const env = readEnv();
 
 /** Google OAuth is on only when both credentials are configured. */
 export const googleAuthEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+
+/** Sign-ups must confirm their address only when LOOP can actually send email. */
+export const emailVerificationEnabled = Boolean(env.RESEND_API_KEY && env.EMAIL_FROM);

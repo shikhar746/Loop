@@ -165,7 +165,7 @@ describe("findOrCreateGoogleUser", () => {
   });
 
   it("signs an existing account in by (case-insensitive) email, keeping role + workspace", async () => {
-    dbMock.user.findUnique.mockResolvedValue({ id: "u1", role: "ANALYST", workspaceId: "w1" });
+    dbMock.user.findUnique.mockResolvedValue({ id: "u1", role: "ANALYST", workspaceId: "w1", emailVerifiedAt: new Date() });
     const res = await findOrCreateGoogleUser({ email: "Analyst@Loop.Demo", name: "Sam" });
     expect(dbMock.user.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { email: "analyst@loop.demo" } }));
     expect(res).toEqual({ id: "u1", role: "ANALYST", workspaceId: "w1", isNew: false });
@@ -197,7 +197,7 @@ describe("findOrCreateGoogleUser", () => {
   it("recovers from a first-sign-in race (unique violation) by reading the winner", async () => {
     dbMock.user.findUnique
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: "u3", role: "ADMIN", workspaceId: "w3" });
+      .mockResolvedValueOnce({ id: "u3", role: "ADMIN", workspaceId: "w3", emailVerifiedAt: new Date() });
     dbMock.$transaction.mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError("dup", { code: "P2002", clientVersion: "test" }),
     );

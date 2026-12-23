@@ -34,6 +34,10 @@ Demo logins: `admin@loop.demo`, `analyst@loop.demo`, `viewer@loop.demo`, all usi
 **Google sign-in (optional):** create an OAuth client in Google Cloud Console with the redirect URI
 `<NEXTAUTH_URL>/api/auth/callback/google`, then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 
+**Email verification (optional):** create an API key at resend.com and verify your sending domain there, then set
+`RESEND_API_KEY` and `EMAIL_FROM`. New password accounts must then confirm their address before signing in. Without
+both values, people can sign up without confirming.
+
 ## Roles
 
 | | Viewer | Analyst | Admin |
@@ -50,6 +54,9 @@ Demo logins: `admin@loop.demo`, `analyst@loop.demo`, `viewer@loop.demo`, all usi
   connects to Postgres directly as the table owner.
 - **New tables need RLS too:** add `ALTER TABLE "Name" ENABLE ROW LEVEL SECURITY;` to the migration that creates one.
   `npm run check` fails if it's missing.
+
+- **Limits:** AI calls are limited per person and per workspace, and sign-in attempts per email and network. Above a
+  limit the API returns 429 with `Retry-After`. The numbers are at the top of `lib/rate-limit.ts`.
 
 ## Checks
 

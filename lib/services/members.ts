@@ -4,8 +4,10 @@ import bcrypt from "bcryptjs";
 import { Prisma, type Role } from "@prisma/client";
 import { db } from "../db";
 import { BCRYPT_COST } from "../auth";
+import { emailVerificationEnabled } from "../env";
 import { AppError, conflict, notFound } from "../http";
 import type { SignupInput } from "../validators/auth";
+import { sendVerification } from "./verification";
 import type { CreateMemberInput, UpdateMemberInput } from "../validators/members";
 
 const memberSelect = { id: true, name: true, email: true, role: true, createdAt: true } as const;
@@ -21,14 +23,40 @@ function isUniqueViolation(err: unknown) {
 /** Public signup: a new workspace and its first ADMIN, created atomically. */
 export async function signUp(input: SignupInput) {
   const passwordHash = await bcrypt.hash(input.password, BCRYPT_COST);
+  const result = await createWorkspaceWithAdmin(input, passwordHash);
+  if (emailVerificationEnabled) await sendVerification(result.user);
+  return { ...result, verificationRequired: emailVerificationEnabled };
+}
+
+async function createWorkspaceWithAdmin(input: SignupInput, passwordHash: string) {
   try {
     return await db.$transaction(async (tx) => {
-      const existing = await tx.user.findUnique({ where: { email: input.email }, select: { id: true } });
-      if (existing) throw conflict("An account with this email already exists.");
+      const existing = await tx.user.findUnique({
+        where: { email: input.email },
+        select: { workspaceId: true, role: true, mustVerifyEmail: true, emailVerifiedAt: true },
+      });
+      if (existing) {
+        // A sign-up nobody confirmed must not hold the address hostage. It could never sign in, so its workspace is
+        // empty and safe to replace. People added by an admin share a workspace, so they are never replaced.
+        const abandoned =
+          existing.mustVerifyEmail &&
+          !existing.emailVerifiedAt &&
+          existing.role === "ADMIN" &&
+          (await tx.user.count({ where: { workspaceId: existing.workspaceId } })) === 1;
+        if (!abandoned) throw conflict("An account with this email already exists.");
+        await tx.workspace.delete({ where: { id: existing.workspaceId } });
+      }
 
       const workspace = await tx.workspace.create({ data: { name: input.workspaceName } });
       const user = await tx.user.create({
-        data: { name: input.name, email: input.email, passwordHash, role: "ADMIN", workspaceId: workspace.id },
+        data: {
+          name: input.name,
+          email: input.email,
+          passwordHash,
+          role: "ADMIN",
+          workspaceId: workspace.id,
+          mustVerifyEmail: emailVerificationEnabled,
+        },
         select: memberSelect,
       });
       return { user, workspace: { id: workspace.id, name: workspace.name } };
@@ -39,33 +67,58 @@ export async function signUp(input: SignupInput) {
   }
 }
 
+const googleUserSelect = { id: true, role: true, workspaceId: true, sessionVersion: true } as const;
+
+const unusablePasswordHash = () => bcrypt.hash(randomBytes(32).toString("base64url"), BCRYPT_COST);
+
+/**
+ * The account for a Google-verified address, if there is one. If nobody had proved they own the address, whoever
+ * registered it may not be its owner: the old password stops working and every existing session ends.
+ */
+async function claimByVerifiedEmail(email: string) {
+  const existing = await db.user.findUnique({ where: { email }, select: { ...googleUserSelect, emailVerifiedAt: true } });
+  if (!existing) return null;
+  const { emailVerifiedAt, ...user } = existing;
+  if (emailVerifiedAt) return user;
+  return db.user.update({
+    where: { id: user.id },
+    data: {
+      emailVerifiedAt: new Date(),
+      passwordHash: await unusablePasswordHash(),
+      sessionVersion: { increment: 1 },
+      emailVerifications: { deleteMany: {} },
+    },
+    select: googleUserSelect,
+  });
+}
+
 /**
  * Google sign-in (verified email only; the auth callback checks that).
- * - Email already registered → sign into that account, keeping its workspace and role.
+ * - Email already registered → sign into that account, keeping its workspace and role (see claimByVerifiedEmail).
  * - New email → create a workspace with this user as its ADMIN, like public signup.
  * Google-only users get an unguessable random password hash, so password login stays closed for them.
  */
 export async function findOrCreateGoogleUser(input: { email: string; name: string | null }) {
   const email = input.email.trim().toLowerCase();
-  const existing = await db.user.findUnique({ where: { email }, select: { id: true, role: true, workspaceId: true } });
+  const existing = await claimByVerifiedEmail(email);
   if (existing) return { ...existing, isNew: false };
 
   const name = input.name?.trim().slice(0, 80) || email.split("@")[0];
   const firstName = name.split(/\s+/)[0];
-  const passwordHash = await bcrypt.hash(randomBytes(32).toString("base64url"), BCRYPT_COST);
+  const passwordHash = await unusablePasswordHash();
   try {
     const user = await db.$transaction(async (tx) => {
       const workspace = await tx.workspace.create({ data: { name: `${firstName}'s workspace`.slice(0, 80) } });
       return tx.user.create({
-        data: { name, email, passwordHash, role: "ADMIN", workspaceId: workspace.id },
-        select: { id: true, role: true, workspaceId: true },
+        data: { name, email, passwordHash, role: "ADMIN", workspaceId: workspace.id, emailVerifiedAt: new Date() },
+        select: googleUserSelect,
       });
     }, TX_OPTIONS);
     return { ...user, isNew: true };
   } catch (err) {
     // Two first-time sign-ins racing: the other one created the user, so use it.
     if (isUniqueViolation(err)) {
-      const user = await db.user.findUnique({ where: { email }, select: { id: true, role: true, workspaceId: true } });
+      const user = await claimByVerifiedEmail(email);
       if (user) return { ...user, isNew: false };
     }
     throw err;
@@ -85,13 +138,25 @@ export async function listMembers(workspaceId: string): Promise<Member[]> {
   return db.user.findMany({ where: { workspaceId }, select: memberSelect, orderBy: { createdAt: "asc" } });
 }
 
-export async function createMember(workspaceId: string, input: CreateMemberInput): Promise<Member> {
+export async function createMember(
+  workspaceId: string,
+  input: CreateMemberInput,
+): Promise<Member & { verificationRequired: boolean }> {
   const passwordHash = await bcrypt.hash(input.tempPassword, BCRYPT_COST);
   try {
-    return await db.user.create({
-      data: { name: input.name, email: input.email, role: input.role, passwordHash, workspaceId },
+    const member = await db.user.create({
+      data: {
+        name: input.name,
+        email: input.email,
+        role: input.role,
+        passwordHash,
+        workspaceId,
+        mustVerifyEmail: emailVerificationEnabled,
+      },
       select: memberSelect,
     });
+    if (emailVerificationEnabled) await sendVerification(member);
+    return { ...member, verificationRequired: emailVerificationEnabled };
   } catch (err) {
     if (isUniqueViolation(err)) throw conflict("A user with this email already exists.");
     throw err;

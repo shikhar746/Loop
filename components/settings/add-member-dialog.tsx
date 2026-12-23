@@ -43,7 +43,9 @@ export function AddMemberDialog({ onAdded }: { onAdded: (m: Member) => void }) {
   async function onSubmit(values: CreateMemberInput) {
     try {
       const m = await createMember(values);
-      toast.success(`${m.name} added as ${ROLE_LABELS[m.role].toLowerCase()}. Share the temporary password with them.`);
+      toast.success(`${m.name} added as ${ROLE_LABELS[m.role].toLowerCase()}. Share the temporary password with them.`, {
+        description: m.verificationRequired ? "We've also emailed them a link to confirm their address before they sign in." : undefined,
+      });
       onAdded(m);
       form.reset();
       setOpen(false);

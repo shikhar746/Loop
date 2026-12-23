@@ -84,8 +84,9 @@ The team then gets:
 
 ### 6. Limits and account safety
 
-- [ ] Limit AI calls per user and per workspace, and return 429 above the limit.
-- [ ] Verify email addresses at sign-up.
+- [x] Limit AI calls per user and per workspace, and return 429 above the limit.
+- [x] Limit sign-up and sign-in attempts, and make large imports wait at a limit instead of stopping.
+- [x] Verify email addresses at sign-up. Off until `RESEND_API_KEY` and `EMAIL_FROM` are set.
 
 ## Later, if needed
 

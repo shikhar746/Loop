@@ -12,7 +12,7 @@ import type { ZodType } from "zod";
 import * as client from "@/lib/api-client";
 import { presetRange } from "@/lib/format";
 import { readInboxParams } from "@/components/inbox/inbox-params";
-import { signupSchema } from "@/lib/validators/auth";
+import { resendVerificationSchema, signupSchema, verifyEmailSchema } from "@/lib/validators/auth";
 import { feedbackListQuerySchema, createFeedbackSchema, simulateFeedbackSchema, updateFeedbackSchema } from "@/lib/validators/feedback";
 import { askSchema } from "@/lib/validators/insights";
 import { createMemberSchema, updateMemberSchema } from "@/lib/validators/members";
@@ -117,6 +117,8 @@ const week = presetRange(7);
 // What the UI actually sends (values mirror the components that make these calls).
 const UI_CALLS: { name: string; run: () => Promise<unknown>; schema?: ZodType; part?: "body" | "query"; uiRole: Guard }[] = [
   { name: "signup", run: () => client.signup({ name: "Ada", email: "ada@x.io", password: "longpassword", workspaceName: "Acme" }), schema: signupSchema, part: "body", uiRole: "public" },
+  { name: "verifyEmail", run: () => client.verifyEmail({ token: "t".repeat(43), password: "longpassword" }), schema: verifyEmailSchema, part: "body", uiRole: "public" },
+  { name: "resendVerification", run: () => client.resendVerification("ada@x.io"), schema: resendVerificationSchema, part: "body", uiRole: "public" },
   { name: "getMe", run: () => client.getMe(), uiRole: "session" },
   { name: "getMembers", run: () => client.getMembers(), uiRole: "admin" },
   { name: "createMember", run: () => client.createMember({ name: "Bo", email: "bo@x.io", role: "VIEWER", tempPassword: "temporary1" }), schema: createMemberSchema, part: "body", uiRole: "admin" },

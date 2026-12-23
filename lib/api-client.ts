@@ -4,6 +4,7 @@ import type {
   AnalyticsResponse,
   AskResponse,
   Feedback,
+  CreatedMember,
   ImportListItem,
   ImportPreview,
   ImportResult,
@@ -23,7 +24,7 @@ import type {
   TrendsResponse,
 } from "@/lib/types";
 import type { ColumnMapping } from "@/lib/csv-mapping";
-import type { SignupInput } from "@/lib/validators/auth";
+import type { SignupInput, VerifyEmailInput } from "@/lib/validators/auth";
 import type { CreateFeedbackInput, SimulateFeedbackInput } from "@/lib/validators/feedback";
 import type { CreateMemberInput } from "@/lib/validators/members";
 import type { CreateThemeInput } from "@/lib/validators/themes";
@@ -39,6 +40,12 @@ export class ApiError extends Error {
   ) {
     super(message);
     this.name = "ApiError";
+  }
+
+  /** 429 RATE_LIMITED: how long to wait before trying again. */
+  get retryAfterSeconds(): number | null {
+    const seconds = this.status === 429 ? (this.details as { retryAfterSeconds?: unknown } | undefined)?.retryAfterSeconds : null;
+    return typeof seconds === "number" ? seconds : null;
   }
 
   /** 400 VALIDATION_ERROR details as { field: message } (first message per field). */
@@ -146,6 +153,14 @@ export const paths = {
 export const signup = (input: SignupInput) =>
   request<SignupResponse>("/api/auth/signup", { method: "POST", json: input });
 
+/** POST /api/auth/verify-email */
+export const verifyEmail = (input: VerifyEmailInput) =>
+  request<{ email: string }>("/api/auth/verify-email", { method: "POST", json: input });
+
+/** POST /api/auth/resend-verification */
+export const resendVerification = (email: string) =>
+  request<{ ok: true }>("/api/auth/resend-verification", { method: "POST", json: { email } });
+
 // #2 / #3 GET+POST /api/auth/[...nextauth] go through next-auth/react (signIn, signOut, SessionProvider).
 
 /** #4 GET /api/me */
@@ -158,7 +173,7 @@ export const getMembers = (signal?: AbortSignal) => request<{ items: Member[] }>
 
 /** #7 POST /api/members */
 export const createMember = (input: CreateMemberInput) =>
-  request<Member>("/api/members", { method: "POST", json: input });
+  request<CreatedMember>("/api/members", { method: "POST", json: input });
 
 /** #8 PATCH /api/members/[id] */
 export const updateMember = (id: string, input: { role: Role }) =>
