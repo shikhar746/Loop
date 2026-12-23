@@ -12,9 +12,13 @@ const dbMock = vi.hoisted(() => ({
   $transaction: vi.fn(),
 }));
 const aiMock = vi.hoisted(() => ({ classifyFeedback: vi.fn() }));
+const batchMock = vi.hoisted(() => ({
+  BATCH_MAX_REVIEWS: 10, planBatches: <T,>(items: T[]) => (items.length ? [items] : []), classifyFeedbackBatch: vi.fn(),
+}));
 const searchMock = vi.hoisted(() => ({ embedTexts: vi.fn(), storeEmbedding: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: dbMock }));
 vi.mock("@/lib/ai", () => aiMock);
+vi.mock("@/lib/ai-batch", () => batchMock);
 vi.mock("@/lib/search", () => searchMock);
 
 import { Prisma } from "@prisma/client";
@@ -103,9 +107,9 @@ describe("processItems when an import is undone mid-run", () => {
   beforeEach(() => {
     dbMock.theme.findMany.mockResolvedValue([{ id: "t1", name: "Billing" }]);
     dbMock.theme.count.mockResolvedValue(1);
-    aiMock.classifyFeedback.mockResolvedValue({
+    batchMock.classifyFeedbackBatch.mockImplementation(async (contents: string[]) => contents.map(() => ({
       sentiment: "NEG", sentimentScore: -0.5, themes: [{ name: "Billing", confidence: 1 }], featureArea: "Billing", rationale: "x",
-    });
+    })));
     searchMock.embedTexts.mockImplementation(async (texts: string[]) => texts.map(() => [0]));
   });
 

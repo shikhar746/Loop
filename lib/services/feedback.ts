@@ -1,10 +1,11 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import Papa from "papaparse";
-import { Prisma } from "@prisma/client";
+import { Prisma, type ClassificationStatus } from "@prisma/client";
 import { db } from "../db";
 import { env } from "../env";
 import { classifyFeedback, suggestColumnMapping, type Classification } from "../ai";
+import { BATCH_MAX_REVIEWS, classifyFeedbackBatch, planBatches } from "../ai-batch";
 import {
   applyMapping,
   extraFieldsFor,
@@ -32,7 +33,8 @@ import { generateFeedback } from "../simulator/templates";
 import { resolveThemes, themeLinkWrites } from "./themes";
 import { feedbackInclude, toFeedbackDto, type FeedbackDto } from "./feedback-dto";
 
-export const PROCESS_BATCH_SIZE = 8;
+/** One request tags this many items: usually a single LLM call. */
+export const PROCESS_BATCH_SIZE = BATCH_MAX_REVIEWS;
 /** A FAILED item is retried by process-pending only after this cool-down, so a client loop always terminates. */
 export const FAILED_RETRY_COOLDOWN_MS = 2 * 60_000;
 
@@ -367,30 +369,51 @@ async function settledWithLimit<T, R>(items: T[], limit: number, fn: (item: T) =
   return results;
 }
 
+type ItemToProcess = { id: string; content: string; classificationStatus?: ClassificationStatus };
+
 /**
- * Classifies (in parallel) then embeds (one batched Voyage call) up to 8 items. An item is DONE only
+ * One result per item, in order; null means the AI gave no usable answer. Items share an LLM call, except those that
+ * failed before: one review the AI refuses can fail its whole call, so a retry goes alone and can't hold others back.
+ */
+async function classifyItems(items: ItemToProcess[], themeNames: string[]): Promise<(Classification | null)[]> {
+  const retries = items.filter((i) => i.classificationStatus === "FAILED");
+  const calls = [...planBatches(items.filter((i) => i.classificationStatus !== "FAILED")), ...retries.map((i) => [i])];
+  const settled = await settledWithLimit(calls, env.AI_CONCURRENCY, async (call) =>
+    call.length === 1
+      ? [await classifyFeedback(call[0].content, themeNames)]
+      : classifyFeedbackBatch(call.map((i) => i.content), themeNames),
+  );
+  const byId = new Map<string, Classification | null>();
+  settled.forEach((result, c) => {
+    if (result.status === "fulfilled") calls[c].forEach((item, i) => byId.set(item.id, result.value[i]));
+  });
+  return items.map((i) => byId.get(i.id) ?? null);
+}
+
+/**
+ * Classifies (about 10 items per LLM call) then embeds (one batched Voyage call). An item is DONE only
  * when both steps succeed; otherwise FAILED, keeping any earlier classification it had. Items deleted
  * while this runs are skipped: they count as neither.
  */
-export async function processItems(workspaceId: string, items: { id: string; content: string }[]): Promise<ProcessOutcome> {
+export async function processItems(workspaceId: string, items: ItemToProcess[]): Promise<ProcessOutcome> {
   if (items.length === 0) return { succeeded: [], failed: [] };
 
   const themeNames = (
     await db.theme.findMany({ where: { workspaceId }, select: { name: true }, orderBy: { name: "asc" } })
   ).map((t) => t.name);
 
-  const results = await settledWithLimit(items, env.AI_CONCURRENCY, (item) => classifyFeedback(item.content, themeNames));
+  const results = await classifyItems(items, themeNames);
 
   const failed: string[] = [];
   const classified: { id: string; content: string }[] = [];
   for (let i = 0; i < items.length; i++) {
     const result = results[i];
-    if (result.status === "rejected") {
+    if (!result) {
       failed.push(items[i].id);
       continue;
     }
     try {
-      await saveClassification(workspaceId, items[i].id, result.value);
+      await saveClassification(workspaceId, items[i].id, result);
       classified.push(items[i]);
     } catch (err) {
       if (isRowGone(err)) continue;
@@ -454,7 +477,7 @@ export async function processPending(
     where: pendingWhere(workspaceId, failedBefore),
     orderBy: [{ classificationStatus: "asc" }, { createdAt: "asc" }], // enum order PENDING < DONE < FAILED
     take: PROCESS_BATCH_SIZE,
-    select: { id: true, content: true },
+    select: { id: true, content: true, classificationStatus: true },
   });
   const outcome = await processItems(workspaceId, items);
   const remaining = await db.feedback.count({ where: pendingWhere(workspaceId, failedBefore) });

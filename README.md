@@ -66,6 +66,22 @@ npm run smoke   # end-to-end checks against a running, seeded server
 npm run eval    # score the AI's tagging and search against labelled reviews (see eval/README.md)
 ```
 
+## AI quality
+
+Measured on 150 made-up reviews and 20 questions (`gemini-3.5-flash-lite` and `voyage-3.5-lite`, 23 December 2026). An
+AI drafted the labels, and a person read and approved them.
+
+| Tagging | 1 review per call | 10 per call (used by the app) |
+|---|:-:|:-:|
+| Sentiment accuracy | 92.7% | 96.0% |
+| Theme precision | 81.1% | 86.1% |
+| Theme recall | 98.2% | 97.0% |
+
+**Search:** Ask LOOP's search found 81 of the 100 matching reviews.
+
+These are small samples, so a gap of a few points can be chance. To score the saved answers again, run `npm run eval`.
+To ask the AI again, run `npm run eval -- classify 10 --fresh`. Details are in [eval/README.md](eval/README.md).
+
 ## Project layout
 
 - `app/api/**`: thin route handlers (validate → check role → call service)

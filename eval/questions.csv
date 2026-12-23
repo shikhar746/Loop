@@ -1,21 +1,21 @@
 ﻿id,question,relevant,checked
-Q01,Why are customers being charged twice?,R011; R020; R080,
-Q02,What problems do people have with their invoices?,R012; R015; R081; R082; R083; R101; R111; R125,
-Q03,How do customers feel about our prices and pricing changes?,R016; R068; R099; R122; R149,
-Q04,Which customers say the app crashes?,R033; R089; R108; R112,
-Q05,Why are dashboards and charts slow to load?,R023; R031; R086,
-Q06,What are customers saying about SSO and SAML login?,R043; R047; R090; R091; R126,
-Q07,Are people asking for automatic user provisioning?,R045; R051,
-Q08,Which integrations do customers want us to build?,R046; R077; R092; R118,
-Q09,"What goes wrong when exporting to CSV, Excel or PDF?",R053; R054; R056; R061; R095; R103; R119,
-Q10,Do customers want scheduled reports or exports?,R055; R094,
-Q11,What do people dislike about notifications?,R040; R073; R074; R075; R076; R078; R079; R116; R142,
-Q12,Are push notifications arriving late?,R040; R073,
-Q13,Where do new users get stuck during setup?,R001; R002; R003; R004; R005; R007; R009; R010; R084; R085; R150,
-Q14,Who found setup quick and easy?,R006; R048; R117; R127; R145,
-Q15,What do customers praise about the support team?,R022; R064; R098; R113; R141; R145,
-Q16,Why are customers unhappy with support?,R139; R140,
-Q17,Where does the AI get things wrong?,R135; R136; R137; R138,
-Q18,Did the last release make search faster?,R029; R087,
-Q19,What is broken in the mobile app?,R033; R034; R035; R036; R039; R079; R089; R108; R112; R120; R146,
-Q20,Which deals or renewals are at risk?,R014; R045; R077; R090; R144,
+Q01,Why are customers being charged twice?,R011; R020; R080,x
+Q02,What problems do people have with their invoices?,R012; R015; R081; R082; R083; R101; R111; R125,x
+Q03,How do customers feel about our prices and pricing changes?,R016; R068; R099; R122; R149,x
+Q04,Which customers say the app crashes?,R033; R089; R108; R112,x
+Q05,Why are dashboards and charts slow to load?,R023; R031; R086,x
+Q06,What are customers saying about SSO and SAML login?,R043; R047; R090; R091; R126,x
+Q07,Are people asking for automatic user provisioning?,R045; R051,x
+Q08,Which integrations do customers want us to build?,R046; R077; R092; R118,x
+Q09,"What goes wrong when exporting to CSV, Excel or PDF?",R053; R054; R056; R061; R095; R103; R119,x
+Q10,Do customers want scheduled reports or exports?,R055; R094,x
+Q11,What do people dislike about notifications?,R040; R073; R074; R075; R076; R078; R079; R116; R142,x
+Q12,Are push notifications arriving late?,R040; R073,x
+Q13,Where do new users get stuck during setup?,R001; R002; R003; R004; R005; R007; R009; R010; R084; R085; R150,x
+Q14,Who found setup quick and easy?,R006; R048; R117; R127; R145,x
+Q15,What do customers praise about the support team?,R022; R064; R098; R113; R141; R145,x
+Q16,Why are customers unhappy with support?,R139; R140,x
+Q17,Where does the AI get things wrong?,R135; R136; R137; R138,x
+Q18,Did the last release make search faster?,R029; R087,x
+Q19,What is broken in the mobile app?,R033; R034; R035; R036; R039; R079; R089; R108; R112; R120; R146,x
+Q20,Which deals or renewals are at risk?,R014; R045; R077; R090; R144,x

@@ -14,9 +14,10 @@ run stopped by a rate limit continues when you repeat the command.
 
 ## Checking the labels
 
-**The labels in both files are drafts written by an AI. The numbers mean little until a person has checked them.**
+**An AI drafted the labels in both files, and a person read and approved them without changes on 23 December 2026.**
+People tend to agree with a draft they can see, so the scores may be a little high.
 
-Open `reviews.csv` and `questions.csv` in Excel or Google Sheets. For each row, read the text and decide on your own
+To check them again, or after adding rows, open `reviews.csv` and `questions.csv` in Excel or Google Sheets. For each row, read the text and decide on your own
 answer before looking at the draft. Fix the label if you disagree, then put `x` in the `checked` column. Save as CSV
 (UTF-8), and run `npm run eval`. It makes no AI calls, so you can repeat it as often as you like.
 

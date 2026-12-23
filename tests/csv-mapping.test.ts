@@ -9,6 +9,7 @@ const dbMock = vi.hoisted(() => ({
 const aiMock = vi.hoisted(() => ({ suggestColumnMapping: vi.fn(), classifyFeedback: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: dbMock }));
 vi.mock("@/lib/ai", () => aiMock);
+vi.mock("@/lib/ai-batch", () => ({ BATCH_MAX_REVIEWS: 10 }));
 
 import { columnMappingSchema, EXTRA_MAX_CHARS, extraFieldsFor, mappingProblem, matchKnownColumns } from "@/lib/csv-mapping";
 import { importFeedbackCsv, previewFeedbackCsv } from "@/lib/services/feedback";

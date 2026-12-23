@@ -1,6 +1,6 @@
 # LOOP improvement plan
 
-Status: steps 1 to 4 are done (one timing test is open in step 4), the rest is planned. Tick a box only when the change is merged and tested.
+Status: all 6 steps are done. Email verification stays off until its two settings are added (step 6). Tick a box only when the change is merged and tested.
 
 ## How LOOP works today
 
@@ -67,18 +67,27 @@ The team then gets:
 - [x] Count the selected rows, then choose the search:
   - **Up to about 10,000 rows:** filter first, then compare every selected embedding. Exact. Select the rows in a `MATERIALIZED` CTE so Postgres doesn't use HNSW.
   - **More than that:** HNSW with pgvector iterative scan (0.8+), so the filter doesn't leave too few results.
-- [ ] Time both routes and adjust the 10,000 starting value. Exact search took about 70 ms on 5,000 rows locally. At that size Postgres skips the HNSW index by itself, so the limit still needs a test on a larger dataset.
+- [x] Time both routes and adjust the 10,000 starting value. Kept at 10,000: exact search is still quick there and misses
+  nothing. Measured on a local database with `scripts/bench-search.ts`, so the times on Supabase will differ:
+
+  | Rows | Exact | HNSW | HNSW found the same results |
+  |---|---|---|---|
+  | 5,000 | 35 ms | 9 ms | 100% |
+  | 10,000 | 63 ms | 9 ms | 99% |
+  | 20,000 | 120 ms | 10 ms | 98% |
+
 - [x] Keep the `workspaceId` filter on every query, including file selection.
 
 **Done when:** a question limited to 3 files never cites a review from another file.
 
 ### 5. Measure AI quality, then cut LLM calls
 
-- [ ] Hand-label 150 reviews (drafts are in `eval/reviews.csv`; a person must check them). Report sentiment accuracy, and precision and recall for themes.
-- [ ] Write 20 questions with known matching reviews (drafts are in `eval/questions.csv`). Report how many of those reviews the search finds.
-- [ ] Send about 10 reviews per LLM call. Check that every `id` comes back, and retry only the missing ones. Built and
-  tested in `lib/ai-batch.ts`; the app still sends 1 until the labels are checked.
-- [ ] Compare 1 per call with 10 per call on the labelled set before switching.
+- [x] Label 150 reviews (`eval/reviews.csv`: drafted by an AI, approved by a person). Report sentiment accuracy, and precision and recall for themes.
+- [x] Write 20 questions with known matching reviews (`eval/questions.csv`, approved the same way). Report how many of those reviews the search finds.
+- [x] Send about 10 reviews per LLM call. Check that every `id` comes back, and retry only the missing ones. Reviews that
+  failed before are retried alone, so one the AI refuses can't block the others.
+- [x] Compare 1 per call with 10 per call on the labelled set before switching. Sentiment 92.7% → 96.0%, theme precision
+  81.1% → 86.1%, theme recall 98.2% → 97.0%.
 
 **Done when:** the README shows measured numbers and how to reproduce them.
 

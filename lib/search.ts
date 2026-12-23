@@ -7,11 +7,15 @@ import { aiUnavailable } from "./http";
 import { scopeWhereSql, type FeedbackScope } from "./scope-sql";
 
 const VOYAGE_URL = "https://api.voyageai.com/v1/embeddings";
-export const EMBED_BATCH_SIZE = 8;
+/** Matches the tagging batch, so tagging one batch needs one Voyage call. */
+export const EMBED_BATCH_SIZE = 10;
 /** Matches below this cosine similarity are treated as unrelated to the question. */
 export const MIN_SIMILARITY = 0.3;
 export const ASK_TOP_K = 12;
-/** Up to this many selected rows, compare the question with every one. Above it, use the HNSW index. */
+/**
+ * Up to this many selected rows, compare the question with every one. Above it, use the HNSW index.
+ * Exact search time grows with the rows (about 60 ms here, 120 ms at 20,000): see scripts/bench-search.ts.
+ */
 export const EXACT_SEARCH_MAX_ROWS = 10_000;
 
 const voyageResponseSchema = z.object({
@@ -56,7 +60,7 @@ async function embedBatch(texts: string[], inputType: InputType): Promise<number
   return vectors;
 }
 
-/** Embeds texts in batches of up to 8 per Voyage call. */
+/** Embeds texts in batches of up to EMBED_BATCH_SIZE per Voyage call. */
 export async function embedTexts(texts: string[], inputType: InputType): Promise<number[][]> {
   const out: number[][] = [];
   for (let i = 0; i < texts.length; i += EMBED_BATCH_SIZE) {

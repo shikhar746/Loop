@@ -3,8 +3,8 @@ import { z } from "zod";
 import { AiOutputError, CLASSIFY_RULES, callForcedTool, classificationSchema, classifyTool, type Classification, type ToolSpec } from "./ai";
 
 /*
- * Classifies several reviews in one LLM call. Not used by the app yet: lib/services/feedback.ts still sends one
- * review per call, until `npm run eval` shows that batching is accurate enough.
+ * Classifies several reviews in one LLM call. On the labelled reviews in eval/ this was as accurate as one per call:
+ * run `npm run eval` again after changing the prompt, the model or the batch size.
  */
 
 export const BATCH_MAX_REVIEWS = 10;

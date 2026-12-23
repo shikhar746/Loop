@@ -1,5 +1,5 @@
 /**
- * Classifies + embeds every PENDING/FAILED feedback item, in batches of 8 with a short pause between
+ * Classifies + embeds every PENDING/FAILED feedback item, in batches of 10 with a short pause between
  * batches. Each FAILED item is retried at most once per run.
  *
  *   npm run backfill

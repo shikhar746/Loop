@@ -28,7 +28,7 @@ const AI_LIMITS = {
   report: { what: "reports", windowSeconds: HOUR, user: 10, workspace: 30 },
   /** Adding one review or tagging it again. */
   tagOne: { what: "reviews tagged one at a time", windowSeconds: HOUR, user: 60, workspace: 300 },
-  /** One batch of 8. The browser waits and carries on, so a big import slows down instead of failing. */
+  /** One batch of 10. The browser waits and carries on, so a big import slows down instead of failing. */
   tagBatch: { what: "tagging batches", windowSeconds: 10 * MINUTE, user: 60, workspace: 60 },
   columns: { what: "column suggestions", windowSeconds: HOUR, user: 20, workspace: 60 },
 } as const;

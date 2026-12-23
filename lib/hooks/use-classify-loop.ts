@@ -12,7 +12,7 @@ const MAX_BATCHES = 250;
 const MAX_WAIT_SECONDS = 15 * 60;
 
 /**
- * Calls POST /api/feedback/process-pending (8 items per call) until `remaining` is 0.
+ * Calls POST /api/feedback/process-pending (10 items per call) until `remaining` is 0.
  * At a rate limit it waits as long as the server asks, then carries on.
  * `onBatch` runs after every batch (e.g. a silent table refetch); `onFinish` once at the end.
  */
