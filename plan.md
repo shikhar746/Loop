@@ -74,9 +74,10 @@ The team then gets:
 
 ### 5. Measure AI quality, then cut LLM calls
 
-- [ ] Hand-label 150 reviews. Report sentiment accuracy, and precision and recall for themes.
-- [ ] Write 20 questions with known matching reviews. Report how many of those reviews the search finds.
-- [ ] Send about 10 reviews per LLM call. Check that every `id` comes back, and retry only the missing ones.
+- [ ] Hand-label 150 reviews (drafts are in `eval/reviews.csv`; a person must check them). Report sentiment accuracy, and precision and recall for themes.
+- [ ] Write 20 questions with known matching reviews (drafts are in `eval/questions.csv`). Report how many of those reviews the search finds.
+- [ ] Send about 10 reviews per LLM call. Check that every `id` comes back, and retry only the missing ones. Built and
+  tested in `lib/ai-batch.ts`; the app still sends 1 until the labels are checked.
 - [ ] Compare 1 per call with 10 per call on the labelled set before switching.
 
 **Done when:** the README shows measured numbers and how to reproduce them.

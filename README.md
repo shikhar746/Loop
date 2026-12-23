@@ -56,6 +56,7 @@ Demo logins: `admin@loop.demo`, `analyst@loop.demo`, `viewer@loop.demo`, all usi
 ```bash
 npm run check   # typecheck + lint + unit tests (no DB or network needed)
 npm run smoke   # end-to-end checks against a running, seeded server
+npm run eval    # score the AI's tagging and search against labelled reviews (see eval/README.md)
 ```
 
 ## Project layout

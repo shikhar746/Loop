@@ -1,0 +1,1409 @@
+{
+ "type": "classify",
+ "model": "gemini-3.5-flash-lite",
+ "perCall": 1,
+ "updatedAt": "2026-12-23",
+ "answers": {
+  "R001": {
+   "key": "feee4d075ce85e46",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Integrations & SSO",
+     "Onboarding"
+    ]
+   }
+  },
+  "R002": {
+   "key": "121b00aa8918b802",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Onboarding",
+     "Notifications"
+    ]
+   }
+  },
+  "R004": {
+   "key": "7329c442e36206ff",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Onboarding"
+    ]
+   }
+  },
+  "R003": {
+   "key": "232a0f6230f557f7",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Onboarding",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R006": {
+   "key": "08a53542017441a9",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Onboarding"
+    ]
+   }
+  },
+  "R005": {
+   "key": "0e7c6ab97ea059b6",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Onboarding"
+    ]
+   }
+  },
+  "R007": {
+   "key": "42b2e5fba903828d",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Onboarding",
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R008": {
+   "key": "c5d95915be0b6e10",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Onboarding",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R010": {
+   "key": "83174e7b02013246",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Onboarding",
+     "Performance"
+    ]
+   }
+  },
+  "R011": {
+   "key": "07cafacb3efb0459",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R012": {
+   "key": "68d4f7da46a83149",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R013": {
+   "key": "cc94a651c7c3718a",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R014": {
+   "key": "cdbd57be8ef83f96",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R015": {
+   "key": "205346aa0311ac7b",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R016": {
+   "key": "4b414d535868691b",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R017": {
+   "key": "eb02c8e6f0bcfb1d",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R018": {
+   "key": "b69838c9675c7953",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R009": {
+   "key": "e81951194157090e",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Onboarding"
+    ]
+   }
+  },
+  "R019": {
+   "key": "dc890fce92264f9d",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R020": {
+   "key": "0bc0a70d8556dd27",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R022": {
+   "key": "04ad5b4d7910e60b",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Billing",
+     "Customer Support"
+    ]
+   }
+  },
+  "R021": {
+   "key": "660702fbe14dd3ca",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R024": {
+   "key": "ce22bf7febe57390",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Performance",
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R025": {
+   "key": "03adec27899aa133",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Performance"
+    ]
+   }
+  },
+  "R026": {
+   "key": "d9778d0020d28644",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Performance",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R027": {
+   "key": "46c2d7e353cedb77",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Reporting & Export",
+     "Performance"
+    ]
+   }
+  },
+  "R028": {
+   "key": "a630b8cf6d7dbedb",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Performance"
+    ]
+   }
+  },
+  "R029": {
+   "key": "c6da1c8abd082ff9",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Performance"
+    ]
+   }
+  },
+  "R030": {
+   "key": "961841bcdf0cdd9a",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Performance"
+    ]
+   }
+  },
+  "R031": {
+   "key": "be430ea0e938ab85",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Performance"
+    ]
+   }
+  },
+  "R032": {
+   "key": "6fcb493367f3731d",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Performance"
+    ]
+   }
+  },
+  "R033": {
+   "key": "90b7e932f6d210cf",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Notifications",
+     "Mobile Experience"
+    ]
+   }
+  },
+  "R034": {
+   "key": "27830b8e4b9d0979",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Mobile Experience"
+    ]
+   }
+  },
+  "R035": {
+   "key": "8fccae04844699fa",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Mobile Experience",
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R036": {
+   "key": "700d143cdb226df2",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Mobile Experience"
+    ]
+   }
+  },
+  "R023": {
+   "key": "a396ee88216c758b",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Performance"
+    ]
+   }
+  },
+  "R038": {
+   "key": "5e6268e43facb60b",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Mobile Experience",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R039": {
+   "key": "6c51d9c0cecd5dc0",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Mobile Experience"
+    ]
+   }
+  },
+  "R040": {
+   "key": "120dad4aa26aaf4e",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Notifications"
+    ]
+   }
+  },
+  "R041": {
+   "key": "f40da4468cf428c8",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience",
+     "Mobile Experience"
+    ]
+   }
+  },
+  "R042": {
+   "key": "3187e03d757dbadf",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Performance",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R043": {
+   "key": "f80970211c5628ec",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R044": {
+   "key": "2bb378f7023d9947",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R045": {
+   "key": "4cc9afa433ac0b41",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R046": {
+   "key": "f85b0883a5b7e04d",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R047": {
+   "key": "c6d32991e710b6cd",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Integrations & SSO",
+     "Customer Support"
+    ]
+   }
+  },
+  "R048": {
+   "key": "53f405f03519c913",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R049": {
+   "key": "3e6b153b61789eeb",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Integrations & SSO",
+     "Performance"
+    ]
+   }
+  },
+  "R050": {
+   "key": "ddb9943c58b9db53",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R037": {
+   "key": "c06f50da754fb35a",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Mobile Experience",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R052": {
+   "key": "5a26fb93c12d2648",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R051": {
+   "key": "b47704ab83df75ac",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R054": {
+   "key": "831a0e681a1ae00f",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R055": {
+   "key": "98897762a6892b14",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R056": {
+   "key": "d997ebb92c31fc2a",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R057": {
+   "key": "cee39a2652d11564",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R058": {
+   "key": "2200063500232534",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R059": {
+   "key": "583fc32d43e131ca",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Notifications"
+    ]
+   }
+  },
+  "R060": {
+   "key": "ee3e2a0fd3e9a2b0",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R061": {
+   "key": "56bd5ea4e511a6ee",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R062": {
+   "key": "638f57997e128e1b",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R063": {
+   "key": "5c524c7136b78444",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "AI Features",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R064": {
+   "key": "78c24d43954dc978",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Customer Support"
+    ]
+   }
+  },
+  "R053": {
+   "key": "4a1fa55c1ce7df88",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R066": {
+   "key": "89505c189f4c4298",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience"
+    ]
+   }
+  },
+  "R067": {
+   "key": "5331062e0d637d29",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience"
+    ]
+   }
+  },
+  "R068": {
+   "key": "a13e2244a1fe058d",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Overall Experience",
+     "Billing"
+    ]
+   }
+  },
+  "R065": {
+   "key": "5cc992c7f5300242",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "AI Features",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R069": {
+   "key": "cabf053d500968e2",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience"
+    ]
+   }
+  },
+  "R071": {
+   "key": "1e79485f80cc0415",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Notifications",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R070": {
+   "key": "a1fe5b67be96cf87",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience"
+    ]
+   }
+  },
+  "R072": {
+   "key": "4f575a29ec7895d3",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "AI Features",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R073": {
+   "key": "6b4dad08142814ac",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Notifications"
+    ]
+   }
+  },
+  "R074": {
+   "key": "3a10a36b94d62634",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Notifications"
+    ]
+   }
+  },
+  "R076": {
+   "key": "03fe80a68c162e98",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Notifications"
+    ]
+   }
+  },
+  "R077": {
+   "key": "6f630954771d3921",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Notifications",
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R075": {
+   "key": "2fda9e9f052586fe",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Notifications"
+    ]
+   }
+  },
+  "R079": {
+   "key": "a0b3e7ed408ffac7",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Notifications",
+     "Mobile Experience"
+    ]
+   }
+  },
+  "R080": {
+   "key": "01da52dac8cb6600",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R078": {
+   "key": "cc1e8ec2fd6c4e27",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Notifications",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R081": {
+   "key": "8384fe8e4bed0889",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R082": {
+   "key": "b1b5e4388c0b0b89",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R083": {
+   "key": "839560e371e1a3ad",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing",
+     "Performance"
+    ]
+   }
+  },
+  "R084": {
+   "key": "7c9db2a9864e7487",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Onboarding"
+    ]
+   }
+  },
+  "R085": {
+   "key": "46895586ccdc6ea8",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Onboarding",
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R086": {
+   "key": "ba1786a8166297d8",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Performance",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R088": {
+   "key": "c6e469b3d427396c",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Mobile Experience"
+    ]
+   }
+  },
+  "R089": {
+   "key": "110faa410429ad8f",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Mobile Experience",
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R087": {
+   "key": "b1f8d6c468bb853d",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Performance"
+    ]
+   }
+  },
+  "R090": {
+   "key": "4292eb9948680857",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R092": {
+   "key": "9bf154c047fb2c5c",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R093": {
+   "key": "b8f70da6a2f333e3",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Reporting & Export",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R091": {
+   "key": "357ec6d3ef62abd3",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R094": {
+   "key": "f79402902d5be30a",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Reporting & Export",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R096": {
+   "key": "44b60df34dfffac8",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience",
+     "Performance"
+    ]
+   }
+  },
+  "R097": {
+   "key": "78f55e72a7ad8af9",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "AI Features"
+    ]
+   }
+  },
+  "R095": {
+   "key": "feb6a884ff5ae5a3",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R098": {
+   "key": "78d9ee7a906ed8c8",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Customer Support"
+    ]
+   }
+  },
+  "R100": {
+   "key": "539225371bc4ca10",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience"
+    ]
+   }
+  },
+  "R101": {
+   "key": "9822ce6578215878",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R099": {
+   "key": "dcd3d3e7e14157d8",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R102": {
+   "key": "e3eb01d6befe100e",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Integrations & SSO",
+     "Customer Support"
+    ]
+   }
+  },
+  "R104": {
+   "key": "4e2b5a9e2a493b3d",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience"
+    ]
+   }
+  },
+  "R103": {
+   "key": "27dc2b20452d3bd8",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Reporting & Export",
+     "Performance"
+    ]
+   }
+  },
+  "R105": {
+   "key": "16420daa5cf73c7f",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Overall Experience"
+    ]
+   }
+  },
+  "R107": {
+   "key": "b972b094b1de2ea8",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Performance"
+    ]
+   }
+  },
+  "R106": {
+   "key": "7097e5eb52f6a733",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience"
+    ]
+   }
+  },
+  "R108": {
+   "key": "64a1571268cc9cac",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Mobile Experience"
+    ]
+   }
+  },
+  "R109": {
+   "key": "58798ef5f05c1455",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R111": {
+   "key": "bcdb7fda2217f180",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R112": {
+   "key": "a1a31cea37320b37",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Mobile Experience",
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R113": {
+   "key": "4d4f1a00f3c9770e",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Customer Support"
+    ]
+   }
+  },
+  "R114": {
+   "key": "c5b5a9f727eeb8da",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Performance"
+    ]
+   }
+  },
+  "R115": {
+   "key": "8a57495b8abcd53d",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Reporting & Export",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R116": {
+   "key": "2afc52af8533ded8",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Notifications"
+    ]
+   }
+  },
+  "R110": {
+   "key": "3f6db7b0aa36d2a4",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience"
+    ]
+   }
+  },
+  "R118": {
+   "key": "fa1bcd438f440f88",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R117": {
+   "key": "ad4efe3bc08c58c4",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Onboarding"
+    ]
+   }
+  },
+  "R120": {
+   "key": "7531b450ed1a9f2f",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Mobile Experience",
+     "Billing"
+    ]
+   }
+  },
+  "R121": {
+   "key": "05c3a50ccad5944b",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R122": {
+   "key": "be1a69c36f8c299b",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R123": {
+   "key": "7c9b2ee3ce8e14b9",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Performance",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R124": {
+   "key": "0a384f28ac489353",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Overall Experience"
+    ]
+   }
+  },
+  "R125": {
+   "key": "34fd1d60dbf3f925",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R126": {
+   "key": "a94bef943dd24900",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Integrations & SSO"
+    ]
+   }
+  },
+  "R127": {
+   "key": "c1a236bcc1eb0b3c",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience",
+     "Onboarding"
+    ]
+   }
+  },
+  "R119": {
+   "key": "3ba3a2dc73208ba8",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R129": {
+   "key": "15ee5bb64b43d813",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R130": {
+   "key": "dbe1bf0ad37ebe51",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience"
+    ]
+   }
+  },
+  "R131": {
+   "key": "b2dc8799dc8b0fa7",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R132": {
+   "key": "7e3560a4e12718d2",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R133": {
+   "key": "01931c6d7aa9a21f",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "Billing"
+    ]
+   }
+  },
+  "R134": {
+   "key": "d1482b11a16555d2",
+   "answer": {
+    "sentiment": "NEU",
+    "themes": [
+     "AI Features"
+    ]
+   }
+  },
+  "R135": {
+   "key": "b66b48461471fa76",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "AI Features",
+     "Reporting & Export"
+    ]
+   }
+  },
+  "R136": {
+   "key": "9afcac8e470eca21",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "AI Features"
+    ]
+   }
+  },
+  "R137": {
+   "key": "7744944f38ed8c2b",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "AI Features",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R138": {
+   "key": "b89ab4d4d51359d5",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "AI Features"
+    ]
+   }
+  },
+  "R139": {
+   "key": "e0b06468b01ff3be",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Customer Support"
+    ]
+   }
+  },
+  "R140": {
+   "key": "d3b14ee50fba584c",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Overall Experience",
+     "Customer Support"
+    ]
+   }
+  },
+  "R141": {
+   "key": "3a5dbb36747d3606",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Customer Support",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R142": {
+   "key": "086573cde29e19d5",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Notifications"
+    ]
+   }
+  },
+  "R143": {
+   "key": "6539814906871904",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Notifications"
+    ]
+   }
+  },
+  "R144": {
+   "key": "40e2fdf132cebc6f",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Integrations & SSO",
+     "Performance",
+     "Billing"
+    ]
+   }
+  },
+  "R145": {
+   "key": "75e544e34b815065",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience",
+     "Onboarding",
+     "Customer Support"
+    ]
+   }
+  },
+  "R146": {
+   "key": "bfbb7cdda336dfe4",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Mobile Experience"
+    ]
+   }
+  },
+  "R147": {
+   "key": "092b4c6d93fb1b65",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Mobile Experience"
+    ]
+   }
+  },
+  "R128": {
+   "key": "96122503239c8f34",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Overall Experience"
+    ]
+   }
+  },
+  "R148": {
+   "key": "2b771efcf08609b6",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Performance"
+    ]
+   }
+  },
+  "R150": {
+   "key": "54758abbef7aef2a",
+   "answer": {
+    "sentiment": "NEG",
+    "themes": [
+     "Onboarding",
+     "Overall Experience"
+    ]
+   }
+  },
+  "R149": {
+   "key": "d7d23382d7c7094e",
+   "answer": {
+    "sentiment": "POS",
+    "themes": [
+     "Billing",
+     "Overall Experience"
+    ]
+   }
+  }
+ }
+}
