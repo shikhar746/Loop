@@ -5,6 +5,7 @@ import type {
   AskResponse,
   Feedback,
   ImportListItem,
+  ImportPreview,
   ImportResult,
   Me,
   Member,
@@ -12,6 +13,7 @@ import type {
   ProcessPendingResponse,
   Report,
   ReportListItem,
+  Channel,
   Role,
   SignupResponse,
   SimulateResponse,
@@ -20,6 +22,7 @@ import type {
   ThemeListItem,
   TrendsResponse,
 } from "@/lib/types";
+import type { ColumnMapping } from "@/lib/csv-mapping";
 import type { SignupInput } from "@/lib/validators/auth";
 import type { CreateFeedbackInput, SimulateFeedbackInput } from "@/lib/validators/feedback";
 import type { CreateMemberInput } from "@/lib/validators/members";
@@ -186,9 +189,18 @@ export const updateFeedback = (id: string, input: { status?: Feedback["status"];
 export const deleteFeedback = (id: string) => request<void>(paths.feedback(id), { method: "DELETE" });
 
 /** #15 POST /api/feedback/import (multipart, "file" field) */
-export const importFeedback = (file: File) => {
+/** Reads the CSV and suggests a column mapping. Saves nothing. */
+export const previewImport = (file: File) => {
   const form = new FormData();
   form.set("file", file);
+  return request<ImportPreview>("/api/feedback/import/preview", { method: "POST", body: form });
+};
+
+export const importFeedback = (file: File, options: { mapping?: ColumnMapping; defaultChannel?: Channel } = {}) => {
+  const form = new FormData();
+  form.set("file", file);
+  if (options.mapping) form.set("mapping", JSON.stringify(options.mapping));
+  if (options.defaultChannel) form.set("defaultChannel", options.defaultChannel);
   return request<ImportResult>("/api/feedback/import", { method: "POST", body: form });
 };
 

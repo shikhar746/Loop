@@ -1,6 +1,7 @@
 // Response types for the LOOP REST API, mirroring lib/services/* (dates arrive as ISO strings).
 import type { CHANNELS, CLASSIFICATION_STATUSES, FEEDBACK_STATUSES, Paginated, ROLES, SENTIMENTS } from "@/lib/validators/common";
 import type { AnalyticsResponse } from "@/lib/validators/analytics";
+import type { ImportPreview } from "@/lib/csv-mapping";
 import type { ImportResult } from "@/lib/validators/feedback";
 import type { AskCitation, AskResponse } from "@/lib/validators/insights";
 import type { ReportContent, ReportQuote, ReportStats, ReportThemeStat } from "@/lib/validators/reports";
@@ -11,7 +12,7 @@ export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
 export type Channel = (typeof CHANNELS)[number];
 export type ClassificationStatus = (typeof CLASSIFICATION_STATUSES)[number];
 
-export type { Paginated, AnalyticsResponse, ImportResult, AskCitation, AskResponse };
+export type { Paginated, AnalyticsResponse, ImportPreview, ImportResult, AskCitation, AskResponse };
 export type { ReportContent, ReportQuote, ReportStats, ReportThemeStat };
 
 export type ApiErrorBody = {

@@ -174,6 +174,38 @@ content,channel,customer_label,created_at
 
 ### Send the import above a second time → 409 CONFLICT (same file)
 
+### Preview a CSV with other column names: returns headers, sample rows and a suggested mapping (saves nothing)
+POST {{baseUrl}}/api/feedback/import/preview
+Content-Type: multipart/form-data; boundary=LoopBoundary
+
+--LoopBoundary
+Content-Disposition: form-data; name="file"; filename="other-names.csv"
+Content-Type: text/csv
+
+contexts,who,stars
+"The invoice total was wrong twice this month",Contoso Health,2
+--LoopBoundary--
+
+### Import it with the confirmed mapping. "stars" isn't mapped, so it's kept in extraFields.
+POST {{baseUrl}}/api/feedback/import
+Content-Type: multipart/form-data; boundary=LoopBoundary
+
+--LoopBoundary
+Content-Disposition: form-data; name="mapping"
+
+{ "content": "contexts", "channel": null, "customer_label": "who", "created_at": null }
+--LoopBoundary
+Content-Disposition: form-data; name="defaultChannel"
+
+APP_REVIEW
+--LoopBoundary
+Content-Disposition: form-data; name="file"; filename="other-names.csv"
+Content-Type: text/csv
+
+contexts,who,stars
+"The invoice total was wrong twice this month",Contoso Health,2
+--LoopBoundary--
+
 ### List imports
 # @name imports
 GET {{baseUrl}}/api/imports

@@ -138,6 +138,7 @@ const UI_CALLS: { name: string; run: () => Promise<unknown>; schema?: ZodType; p
   { name: "updateFeedback (clear label)", run: () => client.updateFeedback(ID, { customerLabel: null }), schema: updateFeedbackSchema, part: "body", uiRole: "analyst" },
   { name: "deleteFeedback", run: () => client.deleteFeedback(ID), uiRole: "analyst" },
   { name: "importFeedback", run: () => client.importFeedback(new File(["content\nhi"], "x.csv", { type: "text/csv" })), uiRole: "analyst" },
+  { name: "previewImport", run: () => client.previewImport(new File(["contexts\nhi"], "x.csv", { type: "text/csv" })), uiRole: "analyst" },
   { name: "getImports", run: () => client.getImports({ page: 2, pageSize: 10 }), schema: paginationSchema, part: "query", uiRole: "session" },
   { name: "undoImport", run: () => client.undoImport(ID), uiRole: "analyst" },
   { name: "simulateFeedback", run: () => client.simulateFeedback({ channel: "NPS_SURVEY", count: 10 }), schema: simulateFeedbackSchema, part: "body", uiRole: "analyst" },

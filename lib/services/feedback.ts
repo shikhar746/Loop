@@ -4,7 +4,15 @@ import Papa from "papaparse";
 import { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { env } from "../env";
-import { classifyFeedback, type Classification } from "../ai";
+import { classifyFeedback, suggestColumnMapping, type Classification } from "../ai";
+import {
+  applyMapping,
+  extraFieldsFor,
+  mappingProblem,
+  matchExactColumns,
+  matchKnownColumns,
+  type ImportPreview,
+} from "../csv-mapping";
 import { embedTexts, storeEmbedding } from "../search";
 import { AppError, aiUnavailable, badRequest, conflict, notFound } from "../http";
 import { paginated } from "../validators/common";
@@ -14,6 +22,7 @@ import {
   type CreateFeedbackInput,
   type FeedbackFilters,
   type FeedbackListQuery,
+  type ImportOptions,
   type ImportResult,
   type SimulateFeedbackInput,
   type UpdateFeedbackInput,
@@ -148,25 +157,23 @@ async function countExistingContent(workspaceId: string, contents: string[]): Pr
   return contents.filter((c) => known.has(c)).length;
 }
 
-export async function importFeedbackCsv(
-  workspaceId: string,
-  uploadedById: string,
-  file: { name: string; bytes: Uint8Array },
-): Promise<ImportResult> {
-  const fileHash = createHash("sha256").update(file.bytes).digest("hex");
-  const previous = await findImportByHash(workspaceId, fileHash);
-  if (previous) throw alreadyImported(previous);
+type CsvFile = { name: string; bytes: Uint8Array };
 
+const hashOf = (file: CsvFile) => createHash("sha256").update(file.bytes).digest("hex");
+
+/** Parses the file and applies the row limits. Headers keep their original names. */
+function readCsv(file: CsvFile) {
   const csvText = new TextDecoder().decode(file.bytes);
-  const parsed = Papa.parse<Record<string, string>>(csvText.replace(/^﻿/, ""), {
+  const parsed = Papa.parse<Record<string, string>>(csvText.replace(/^\uFEFF/, ""), {
     header: true,
     skipEmptyLines: "greedy",
-    transformHeader: (h) => h.trim().toLowerCase().replace(/[\s-]+/g, "_"),
+    transformHeader: (h) => h.trim(),
   });
+  // Unnamed columns (often a trailing comma) can't be mapped. Papa renames repeats of them to "_1", "_2"...
+  const renamed: Record<string, string> = parsed.meta.renamedHeaders ?? {};
+  const headers = (parsed.meta.fields ?? []).filter((h) => h !== "" && renamed[h] !== "");
 
-  if (!parsed.meta.fields?.includes("content")) {
-    throw badRequest('CSV must have a header row with a "content" column (optional: channel, customer_label, created_at).');
-  }
+  if (headers.length === 0) throw badRequest("CSV must have a header row.");
   if (parsed.data.length === 0) throw badRequest("CSV has no data rows.");
   if (parsed.data.length > IMPORT_MAX_ROWS) {
     throw badRequest(`CSV has ${parsed.data.length} rows; the limit is ${IMPORT_MAX_ROWS} per import.`);
@@ -176,19 +183,78 @@ export async function importFeedbackCsv(
   for (const e of parsed.errors) {
     if (typeof e.row === "number") rowErrors.set(e.row, `could not parse row: ${e.message}`);
   }
+  return { headers, rows: parsed.data, rowErrors };
+}
+
+const PREVIEW_ROWS = 3;
+const PREVIEW_CELL_CHARS = 200;
+/** The analyst is waiting, so a slow AI falls back to choosing by hand. */
+const SUGGEST_TIMEOUT_MS = 20_000;
+
+/** Reads the file and suggests a column mapping: known names first, then one AI suggestion. Saves nothing. */
+export async function previewFeedbackCsv(workspaceId: string, file: CsvFile): Promise<ImportPreview> {
+  const previous = await findImportByHash(workspaceId, hashOf(file));
+  if (previous) throw alreadyImported(previous);
+
+  const { headers, rows, rowErrors } = readCsv(file);
+  const sampleRows = rows
+    .filter((_, i) => !rowErrors.has(i))
+    .slice(0, PREVIEW_ROWS)
+    .map((row) => Object.fromEntries(headers.map((h) => [h, (row[h] ?? "").trim().slice(0, PREVIEW_CELL_CHARS)])));
+  const base = { headers, rowCount: rows.length, sampleRows };
+
+  const known = matchKnownColumns(headers);
+  if (known.content) return { ...base, mapping: known, source: "known" };
+
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const suggested = await Promise.race([
+      suggestColumnMapping(headers, sampleRows),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timed out")), SUGGEST_TIMEOUT_MS);
+      }),
+    ]);
+    if (suggested.content) return { ...base, mapping: suggested, source: "ai" };
+  } catch (err) {
+    console.error("[import] no AI column suggestion:", err instanceof Error ? err.message : "unknown error");
+  } finally {
+    clearTimeout(timer);
+  }
+  return { ...base, mapping: known, source: "manual" };
+}
+
+/** Without a mapping, only the exact column names (content, channel, customer_label, created_at) are read. */
+export async function importFeedbackCsv(
+  workspaceId: string,
+  uploadedById: string,
+  file: CsvFile,
+  options: ImportOptions = {},
+): Promise<ImportResult> {
+  const fileHash = hashOf(file);
+  const previous = await findImportByHash(workspaceId, fileHash);
+  if (previous) throw alreadyImported(previous);
+
+  const { headers, rows, rowErrors } = readCsv(file);
+  const mapping = options.mapping ?? matchExactColumns(headers);
+  // The browser can send anything, so the mapping is checked against the real file again.
+  const problem = mappingProblem(mapping, headers);
+  if (problem) throw badRequest(problem);
+  if (!mapping.content) {
+    throw badRequest('CSV must have a "content" column, or a mapping that says which column holds the feedback text.');
+  }
 
   const errors: ImportResult["errors"] = [];
   const valid: Prisma.FeedbackCreateManyInput[] = [];
   const importId = randomUUID();
 
-  parsed.data.forEach((raw, index) => {
+  rows.forEach((raw, index) => {
     const row = index + 2; // +1 for the header line, +1 for 1-based numbering
     const parseError = rowErrors.get(index);
     if (parseError) {
       errors.push({ row, message: parseError });
       return;
     }
-    const result = importRowSchema.safeParse(raw);
+    const result = importRowSchema.safeParse(applyMapping(raw, mapping, options.defaultChannel));
     if (!result.success) {
       errors.push({ row, message: result.error.issues.map((i) => i.message).join("; ") });
       return;
@@ -199,6 +265,7 @@ export async function importFeedbackCsv(
       content: result.data.content,
       channel: result.data.channel,
       customerLabel: result.data.customer_label,
+      extraFields: extraFieldsFor(raw, mapping, headers),
       ...(result.data.created_at ? { createdAt: result.data.created_at } : {}),
       classificationStatus: "PENDING",
     });

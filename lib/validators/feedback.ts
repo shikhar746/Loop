@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { columnMappingSchema } from "../csv-mapping";
 import {
   CHANNELS,
   channelSchema,
@@ -145,6 +146,25 @@ export const importRowSchema = z.object({
     }),
 });
 export type ImportRow = z.infer<typeof importRowSchema>;
+
+/** Optional form fields sent with the CSV. `mapping` arrives as a JSON string because the body is multipart. */
+export const importOptionsSchema = z.object({
+  mapping: z
+    .string()
+    .transform((value, ctx): unknown => {
+      try {
+        return JSON.parse(value);
+      } catch {
+        ctx.addIssue({ code: "custom", message: "must be valid JSON" });
+        return z.NEVER;
+      }
+    })
+    .pipe(columnMappingSchema)
+    .optional(),
+  /** Used for every row when no column is mapped to channel. */
+  defaultChannel: channelSchema.optional(),
+});
+export type ImportOptions = z.infer<typeof importOptionsSchema>;
 
 export type ImportResult = {
   /** null when no row was valid, so nothing was recorded. */

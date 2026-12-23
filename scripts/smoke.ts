@@ -52,10 +52,11 @@ async function call(method: string, path: string, cookie?: string, body?: unknow
   return { status: res.status, data };
 }
 
-async function upload(cookie: string, fileName: string, csv: string) {
+async function upload(cookie: string, fileName: string, csv: string, fields: Record<string, string> = {}, path = "/api/feedback/import") {
   const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.set(k, v);
   form.set("file", new File([csv], fileName, { type: "text/csv" }));
-  const res = await fetch(`${BASE}/api/feedback/import`, { method: "POST", headers: { Cookie: cookie }, body: form });
+  const res = await fetch(`${BASE}${path}`, { method: "POST", headers: { Cookie: cookie }, body: form });
   return { status: res.status, data: (await res.json()) as unknown };
 }
 
@@ -133,6 +134,11 @@ async function main() {
   check("analyst: POST /api/feedback/simulate → 201 created 5", sim.status === 201 && (sim.data as Json).created === 5, JSON.stringify(sim.data));
   const patched = await call("PATCH", `/api/feedback/${acmeFeedbackId}`, analyst, { status: "REVIEWED" });
   check("analyst: PATCH own-workspace feedback → 200", patched.status === 200 && (patched.data as Json).status === "REVIEWED");
+  // Leave the workspace as it was
+  const originalStatus = (page.items as Json[]).find((i) => i.id === acmeFeedbackId)?.status;
+  if (originalStatus) await call("PATCH", `/api/feedback/${acmeFeedbackId}`, analyst, { status: originalStatus });
+  const simulated = (sim.data as { ids?: string[] }).ids ?? [];
+  await Promise.all(simulated.map((id) => call("DELETE", `/api/feedback/${id}`, analyst)));
   const search = await call("GET", "/api/feedback?q=refund%20OR%20invoice&pageSize=5", viewer);
   check("viewer: full-text search q=refund OR invoice → 200", search.status === 200);
 
@@ -164,6 +170,23 @@ async function main() {
   }
   const leftovers = await call("GET", `/api/feedback?q=${marker}`, analyst);
   check("analyst: undo removed every imported row", (leftovers.data as { total: number }).total === 0);
+
+  // CSVs with other column names. "review" is matched by name, so the preview makes no AI call.
+  const PREVIEW = "/api/feedback/import/preview";
+  const renamedCsv = `review,who,stars\n${marker} mapped,Ann,2\n`;
+  const preview = await upload(analyst, "other.csv", renamedCsv, {}, PREVIEW);
+  const suggested = (preview.data as { mapping?: Json }).mapping;
+  check("analyst: preview matches columns by name", preview.status === 200 && (preview.data as Json).source === "known" && suggested?.content === "review", JSON.stringify(preview.data));
+  const viewerPreview = await upload(viewer, "other.csv", renamedCsv, {}, PREVIEW);
+  check("viewer: preview → 403", viewerPreview.status === 403, `got ${viewerPreview.status}`);
+  const badMapping = await upload(analyst, "other.csv", renamedCsv, { mapping: JSON.stringify({ ...suggested, content: "missing" }) });
+  check("analyst: mapping to a missing column → 400", badMapping.status === 400 && errCode(badMapping.data) === "VALIDATION_ERROR", `got ${badMapping.status}`);
+  const mapped = await upload(analyst, "other.csv", renamedCsv, { mapping: JSON.stringify({ ...suggested, customer_label: "who" }), defaultChannel: "APP_REVIEW" });
+  check("analyst: mapped import → 1 imported", mapped.status === 200 && (mapped.data as Json).imported === 1, JSON.stringify(mapped.data));
+  const mappedList = await call("GET", `/api/feedback?q=${marker}`, analyst);
+  const mappedRow = (mappedList.data as { items: Json[] }).items[0];
+  check("analyst: mapped row has the chosen customer and channel", mappedRow?.customerLabel === "Ann" && mappedRow?.channel === "APP_REVIEW", JSON.stringify(mappedRow));
+  await call("DELETE", `/api/imports/${String((mapped.data as Json).importId)}`, analyst);
 
   // Read endpoints
   const analytics = await call("GET", "/api/analytics", viewer);

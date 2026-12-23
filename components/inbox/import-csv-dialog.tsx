@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CircleAlert, CircleCheck, Copy, FileUp, Upload } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck, Copy, FileUp, Upload } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,36 +15,37 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { importFeedback } from "@/lib/api-client";
+import { importFeedback, previewImport } from "@/lib/api-client";
+import { EMPTY_MAPPING, type DraftMapping, type ImportPreview } from "@/lib/csv-mapping";
 import { errorMessage } from "@/lib/notify";
 import { formatNumber } from "@/lib/format";
-import type { ImportResult } from "@/lib/types";
+import type { Channel, ImportResult } from "@/lib/types";
 import { IMPORT_MAX_BYTES, IMPORT_MAX_ROWS } from "@/lib/validators/feedback";
+import { ColumnMappingForm } from "./column-mapping-form";
 
-const COLUMNS = [
-  { name: "content", note: "required" },
-  { name: "channel", note: "e.g. Support ticket, App review, NPS" },
-  { name: "customer_label", note: "optional" },
-  { name: "created_at", note: "optional ISO date" },
-];
-
-/** CSV upload → result summary. `onImported` fires when at least one row landed (the caller starts classifying). */
+/** CSV upload → confirm columns → result summary. `onImported` fires when at least one row landed (the caller starts classifying). */
 export function ImportCsvDialog({ onImported }: { onImported: (result: ImportResult) => void }) {
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [mapping, setMapping] = useState<DraftMapping>(EMPTY_MAPPING);
+  const [defaultChannel, setDefaultChannel] = useState<Channel>("OTHER");
   const [result, setResult] = useState<ImportResult | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   function reset() {
     setFile(null);
     setError(null);
+    setPreview(null);
+    setMapping(EMPTY_MAPPING);
+    setDefaultChannel("OTHER");
     setResult(null);
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  async function submit(e: React.FormEvent) {
+  async function readFile(e: React.FormEvent) {
     e.preventDefault();
     if (!file) {
       setError("Choose a .csv file first.");
@@ -57,7 +58,23 @@ export function ImportCsvDialog({ onImported }: { onImported: (result: ImportRes
     setBusy(true);
     setError(null);
     try {
-      const r = await importFeedback(file);
+      const p = await previewImport(file);
+      setPreview(p);
+      setMapping(p.mapping);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitImport(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file || mapping.content === null) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await importFeedback(file, { mapping: { ...mapping, content: mapping.content }, defaultChannel });
       setResult(r);
       if (r.imported > 0) onImported(r);
     } catch (err) {
@@ -66,6 +83,14 @@ export function ImportCsvDialog({ onImported }: { onImported: (result: ImportRes
       setBusy(false);
     }
   }
+
+  const errorAlert = error && (
+    <Alert variant="destructive" id="csv-error">
+      <CircleAlert className="size-4" aria-hidden="true" />
+      <AlertTitle>Import failed</AlertTitle>
+      <AlertDescription>{error}</AlertDescription>
+    </Alert>
+  );
 
   return (
     <Dialog
@@ -82,11 +107,13 @@ export function ImportCsvDialog({ onImported }: { onImported: (result: ImportRes
           Import CSV
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Import CSV</DialogTitle>
           <DialogDescription>
-            Up to {formatNumber(IMPORT_MAX_ROWS)} rows, 2 MB. Rows are classified automatically after import.
+            {preview && !result
+              ? `${file?.name ?? "Your file"}: ${formatNumber(preview.rowCount)} ${preview.rowCount === 1 ? "row" : "rows"}`
+              : `Up to ${formatNumber(IMPORT_MAX_ROWS)} rows, 2 MB. Rows are classified automatically after import.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -136,22 +163,43 @@ export function ImportCsvDialog({ onImported }: { onImported: (result: ImportRes
               <Button variant="ghost" onClick={reset}>
                 Import another
               </Button>
-              <Button onClick={() => setOpen(false)}>Done</Button>
+              <Button
+                onClick={() => {
+                  setOpen(false);
+                  reset();
+                }}
+              >
+                Done
+              </Button>
             </DialogFooter>
           </div>
+        ) : preview ? (
+          <form onSubmit={submitImport} className="min-w-0 space-y-4" noValidate>
+            <ColumnMappingForm
+              preview={preview}
+              mapping={mapping}
+              onMappingChange={setMapping}
+              defaultChannel={defaultChannel}
+              onDefaultChannelChange={setDefaultChannel}
+              disabled={busy}
+            />
+            {errorAlert}
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={reset} disabled={busy}>
+                Choose another file
+              </Button>
+              <Button type="submit" loading={busy} disabled={mapping.content === null}>
+                {!busy && <Upload aria-hidden="true" />}
+                {busy ? "Importing…" : "Import"}
+              </Button>
+            </DialogFooter>
+          </form>
         ) : (
-          <form onSubmit={submit} className="space-y-4" noValidate>
-            <div className="rounded-lg border border-border bg-raised p-3">
-              <p className="eyebrow mb-2">Expected columns</p>
-              <ul className="space-y-1 text-sm">
-                {COLUMNS.map((c) => (
-                  <li key={c.name} className="flex flex-wrap items-baseline gap-x-2">
-                    <code className="font-mono text-[0.8rem] text-primary">{c.name}</code>
-                    <span className="text-xs text-muted-foreground">{c.note}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <form onSubmit={readFile} className="space-y-4" noValidate>
+            <p className="text-sm text-muted-foreground">
+              The file needs a header row and one column with the feedback text. Column names can be anything: you confirm
+              which is which next.
+            </p>
             <div className="space-y-2">
               <Label htmlFor="csv-file">CSV file</Label>
               <Input
@@ -167,20 +215,14 @@ export function ImportCsvDialog({ onImported }: { onImported: (result: ImportRes
                 aria-describedby={error ? "csv-error" : undefined}
               />
             </div>
-            {error && (
-              <Alert variant="destructive" id="csv-error">
-                <CircleAlert className="size-4" aria-hidden="true" />
-                <AlertTitle>Import failed</AlertTitle>
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+            {errorAlert}
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
                 Cancel
               </Button>
               <Button type="submit" loading={busy} disabled={!file}>
-                {!busy && <Upload aria-hidden="true" />}
-                {busy ? "Importing…" : "Import"}
+                {busy ? "Reading columns…" : "Next"}
+                {!busy && <ArrowRight aria-hidden="true" />}
               </Button>
             </DialogFooter>
           </form>

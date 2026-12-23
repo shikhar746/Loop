@@ -1,6 +1,6 @@
 # LOOP improvement plan
 
-Status: steps 1 and 2 are done, the rest is planned. Tick a box only when the change is merged and tested.
+Status: steps 1 to 3 are done, the rest is planned. Tick a box only when the change is merged and tested.
 
 ## How LOOP works today
 
@@ -51,12 +51,12 @@ The team then gets:
 
 ### 3. Accept CSVs with different column names
 
-- [ ] Match known names first (`content`, `contents`, `review`, `comment`), with no LLM call.
-- [ ] If still unsure, make one LLM call per file with the headers and 3 sample rows. Example: `{ "content": "contexts", "customer_label": "user", "created_at": null }`.
-- [ ] Validate the result: every column named must exist in the file, and none may be used twice.
-- [ ] Show the mapping for the analyst to confirm before importing.
-- [ ] Keep unmapped columns, such as a star rating, in `extraFields`.
-- [ ] If the LLM is unavailable, let the analyst map the columns by hand.
+- [x] Match known names first (`content`, `contents`, `review`, `comment`), with no LLM call.
+- [x] If still unsure, make one LLM call per file with the headers and 3 sample rows. Example: `{ "content": "contexts", "customer_label": "user", "created_at": null }`.
+- [x] Validate the result: every column named must exist in the file, and none may be used twice.
+- [x] Show the mapping for the analyst to confirm before importing.
+- [x] Keep unmapped columns, such as a star rating, in `extraFields`.
+- [x] If the LLM is unavailable, let the analyst map the columns by hand.
 
 **Done when:** a file with a `contexts` column imports correctly after confirmation.
 
