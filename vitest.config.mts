@@ -14,5 +14,15 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
+    // Dummy values so lib/env.ts loads without a .env file, and tests never see real keys.
+    env: {
+      DATABASE_URL: "postgresql://test:test@localhost:5432/test",
+      DIRECT_URL: "postgresql://test:test@localhost:5432/test",
+      NEXTAUTH_SECRET: "test-only-secret-at-least-32-characters",
+      AI_PROVIDER: "gemini",
+      GEMINI_API_KEY: "test-gemini-key",
+      ANTHROPIC_API_KEY: "sk-ant-test-key",
+      VOYAGE_API_KEY: "test-voyage-key",
+    },
   },
 });

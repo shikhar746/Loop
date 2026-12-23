@@ -68,10 +68,23 @@ function loadRoutes(): Route[] {
   });
 }
 
-const routes = loadRoutes();
+/** Next.js precedence, compared segment by segment: static, then dynamic (:id), then catch-all (*). */
+function bySpecificity(a: Route, b: Route): number {
+  const rank = (seg: string | undefined) => (seg === "*" ? 2 : seg === ":id" ? 1 : 0);
+  const as = a.pattern.split("/");
+  const bs = b.pattern.split("/");
+  for (let i = 0; i < Math.max(as.length, bs.length); i++) {
+    const diff = rank(as[i]) - rank(bs[i]);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
 
-function routeFor(path: string): Route | undefined {
-  return routes.find((r) => r.regex.test(path));
+// Sorted because readdir order differs by OS, and the first match wins.
+const routes = loadRoutes().sort(bySpecificity);
+
+function routeFor(path: string, from: Route[] = routes): Route | undefined {
+  return from.find((r) => r.regex.test(path));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -155,6 +168,17 @@ describe("api-client ↔ route handlers", () => {
     expect(routes.length).toBeGreaterThanOrEqual(19);
     const guards = new Set(routes.flatMap((r) => [...r.methods.values()]));
     expect([...guards].sort()).toEqual(["admin", "analyst", "nextauth", "public", "session"]);
+  });
+
+  it("static routes win over dynamic ones, whatever order the disk lists them in", () => {
+    const scanned = loadRoutes();
+    for (const order of [scanned, [...scanned].reverse()]) {
+      const sorted = [...order].sort(bySpecificity);
+      expect(routeFor("/api/feedback/import", sorted)?.pattern).toBe("/api/feedback/import");
+      expect(routeFor("/api/auth/signup", sorted)?.pattern).toBe("/api/auth/signup");
+      expect(routeFor(`/api/feedback/${ID}`, sorted)?.pattern).toBe("/api/feedback/:id");
+      expect(routeFor("/api/auth/session", sorted)?.pattern).toBe("/api/auth/*");
+    }
   });
 
   it.each(UI_CALLS.map((c) => [c.name, c] as const))("%s hits an existing route + method", async (_name, call) => {
