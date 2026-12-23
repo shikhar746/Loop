@@ -4,13 +4,15 @@ import { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { writeReportNarrative } from "../ai";
 import { badRequest, notFound } from "../http";
-import { paginated } from "../validators/common";
+import { scopeWhereSql } from "../scope-sql";
+import { NO_FILE, paginated } from "../validators/common";
 import type {
   CountDelta,
   CreateReportInput,
   ReportContent,
   ReportNarrative,
   ReportQuote,
+  ReportScope,
   ReportStats,
   ReportThemeStat,
 } from "../validators/reports";
@@ -28,9 +30,16 @@ function fmtDate(d: Date) {
 }
 
 /** Every number in a report is computed here, in code. Claude only writes prose around it. */
-async function computeReportStats(workspaceId: string, start: Date, end: Date): Promise<ReportStats> {
+async function computeReportStats(
+  workspaceId: string,
+  start: Date,
+  end: Date,
+  importIds: string[] | undefined,
+): Promise<ReportStats> {
   const length = end.getTime() - start.getTime();
   const prevStart = new Date(start.getTime() - length);
+  const inPeriod = scopeWhereSql(workspaceId, { importIds, from: start, to: end });
+  const inBoth = scopeWhereSql(workspaceId, { importIds, from: prevStart, to: end });
 
   const [totalsRows, themeRows, channelRows] = await Promise.all([
     db.$queryRaw<
@@ -51,7 +60,7 @@ async function computeReportStats(workspaceId: string, start: Date, end: Date): 
         COUNT(*) FILTER (WHERE f."createdAt" < ${start} AND f."sentiment" = 'NEG')::int AS "prevNeg",
         COUNT(*) FILTER (WHERE f."createdAt" >= ${start} AND f."sentiment" IS NULL)::int AS "curUnclassified"
       FROM "Feedback" f
-      WHERE f."workspaceId" = ${workspaceId} AND f."createdAt" >= ${prevStart} AND f."createdAt" <= ${end}`,
+      WHERE ${inBoth}`,
     db.$queryRaw<{ themeId: string; name: string; color: string; current: number; previous: number }[]>`
       SELECT t."id" AS "themeId", t."name", t."color",
              COUNT(*) FILTER (WHERE f."createdAt" >= ${start})::int AS "current",
@@ -59,18 +68,19 @@ async function computeReportStats(workspaceId: string, start: Date, end: Date): 
       FROM "FeedbackTheme" ft
       JOIN "Feedback" f ON f."id" = ft."feedbackId"
       JOIN "Theme" t ON t."id" = ft."themeId"
-      WHERE f."workspaceId" = ${workspaceId} AND t."workspaceId" = ${workspaceId}
-        AND f."createdAt" >= ${prevStart} AND f."createdAt" <= ${end}
+      WHERE ${inBoth} AND t."workspaceId" = ${workspaceId}
       GROUP BY t."id", t."name", t."color"`,
     db.$queryRaw<{ channel: string; count: number }[]>`
       SELECT f."channel"::text AS "channel", COUNT(*)::int AS "count"
       FROM "Feedback" f
-      WHERE f."workspaceId" = ${workspaceId} AND f."createdAt" >= ${start} AND f."createdAt" <= ${end}
+      WHERE ${inPeriod}
       GROUP BY 1
       ORDER BY 2 DESC`,
   ]);
 
   const t = totalsRows[0];
+  // Same rule as trends: chosen files with nothing earlier can't spike.
+  const comparable = !importIds || t.prevTotal > 0;
   const top = themeRows
     .filter((r) => r.current > 0)
     .sort((a, b) => b.current - a.current || a.name.localeCompare(b.name))
@@ -97,9 +107,8 @@ async function computeReportStats(workspaceId: string, start: Date, end: Date): 
                  ROW_NUMBER() OVER (PARTITION BY ft."themeId" ORDER BY ft."confidence" DESC, f."createdAt" DESC) AS "rn"
           FROM "FeedbackTheme" ft
           JOIN "Feedback" f ON f."id" = ft."feedbackId"
-          WHERE f."workspaceId" = ${workspaceId}
+          WHERE ${inPeriod}
             AND ft."themeId" IN (${Prisma.join(top.map((r) => r.themeId))})
-            AND f."createdAt" >= ${start} AND f."createdAt" <= ${end}
         ) q
         WHERE q."rn" <= ${QUOTES_PER_THEME}
         ORDER BY q."themeId", q."rn"`
@@ -123,18 +132,19 @@ async function computeReportStats(workspaceId: string, start: Date, end: Date): 
       current: r.current,
       previous: r.previous,
       changePct: changePct(r.current, r.previous),
-      isSpiking: isSpiking(r.current, r.previous),
+      isSpiking: comparable && isSpiking(r.current, r.previous),
       candidateQuotes,
     };
   });
 
   const spikingThemes = themeRows
-    .filter((r) => isSpiking(r.current, r.previous))
+    .filter((r) => comparable && isSpiking(r.current, r.previous))
     .map((r) => ({ themeId: r.themeId, name: r.name, current: r.current, previous: r.previous, changePct: changePct(r.current, r.previous) }));
 
   return {
     period: { start: start.toISOString(), end: end.toISOString() },
     previousPeriod: { start: prevStart.toISOString(), end: start.toISOString() },
+    comparable,
     totals: countDelta(t.curTotal, t.prevTotal),
     sentiment: {
       POS: countDelta(t.curPos, t.prevPos),
@@ -180,10 +190,24 @@ const reportListSelect = {
   generatedBy: { select: { id: true, name: true } },
 } satisfies Prisma.ReportSelect;
 
+/** Names of the chosen files, saved with the report so they survive an undo. */
+async function reportScope(workspaceId: string, importIds: string[]): Promise<ReportScope> {
+  const files = await db.import.findMany({
+    where: { workspaceId, id: { in: importIds } },
+    orderBy: { createdAt: "desc" },
+    select: { fileName: true },
+  });
+  return { fileCount: files.length, fileNames: files.map((f) => f.fileName), includesNoFile: importIds.includes(NO_FILE) };
+}
+
 export async function createReport(workspaceId: string, userId: string, input: CreateReportInput) {
-  const stats = await computeReportStats(workspaceId, input.periodStart, input.periodEnd);
+  const stats = await computeReportStats(workspaceId, input.periodStart, input.periodEnd, input.importIds);
   if (stats.totals.current === 0) {
-    throw badRequest("There is no feedback in this period, so there's nothing to report on. Pick a different date range.");
+    throw badRequest(
+      input.importIds
+        ? "The selected files have no feedback in this period. Pick other files or a different date range."
+        : "There is no feedback in this period, so there's nothing to report on. Pick a different date range.",
+    );
   }
 
   // Trim quote text for the prompt; the saved stats keep the full text.
@@ -196,7 +220,11 @@ export async function createReport(workspaceId: string, userId: string, input: C
   };
   const narrative = sanitizeNarrative(await writeReportNarrative(promptStats), stats);
 
-  const content: ReportContent = { stats, narrative };
+  const content: ReportContent = {
+    stats,
+    narrative,
+    ...(input.importIds ? { scope: await reportScope(workspaceId, input.importIds) } : {}),
+  };
   const report = await db.report.create({
     data: {
       workspaceId,
@@ -256,12 +284,15 @@ export async function shareReport(workspaceId: string, id: string) {
   return { shareToken, sharePath: `/share/${shareToken}` };
 }
 
-/** For the public /share/[token] page: the token is the only credential. */
+/** For the public /share/[token] page: the token is the only credential, so internal file names are left out. */
 export async function getSharedReport(shareToken: string) {
   const report = await db.report.findUnique({
     where: { shareToken },
     select: { id: true, title: true, periodStart: true, periodEnd: true, createdAt: true, contentJson: true },
   });
   if (!report) throw notFound("Report");
-  return report;
+  const content = report.contentJson as unknown as ReportContent;
+  if (!content.scope) return report;
+  const redacted: ReportContent = { ...content, scope: { ...content.scope, fileNames: [] } };
+  return { ...report, contentJson: redacted as unknown as Prisma.JsonValue };
 }

@@ -13,6 +13,7 @@ import {
   matchKnownColumns,
   type ImportPreview,
 } from "../csv-mapping";
+import { scopeConditions } from "../scope-sql";
 import { embedTexts, storeEmbedding } from "../search";
 import { AppError, aiUnavailable, badRequest, conflict, notFound } from "../http";
 import { paginated } from "../validators/common";
@@ -51,8 +52,7 @@ export function feedbackWhereSql(workspaceId: string, filters: FeedbackFilters):
       Prisma.sql`EXISTS (SELECT 1 FROM "FeedbackTheme" ft WHERE ft."feedbackId" = f."id" AND ft."themeId" = ${filters.themeId})`,
     );
   }
-  if (filters.from) conds.push(Prisma.sql`f."createdAt" >= ${filters.from}`);
-  if (filters.to) conds.push(Prisma.sql`f."createdAt" <= ${filters.to}`);
+  conds.push(...scopeConditions(filters));
   return Prisma.join(conds, " AND ");
 }
 

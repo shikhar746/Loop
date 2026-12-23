@@ -6,6 +6,7 @@ make sense of it:
 - **Auto-classification:** sentiment, themes and feature area for every item
 - **Themes & trends:** growing themes, with alerts when one spikes
 - **Ask LOOP:** plain-English questions answered with citations to the exact feedback
+- **Choose what to analyse:** limit Ask LOOP, trends and reports to some CSV files and dates
 - **Voice-of-Customer reports:** leadership-ready summaries you can print or share by link
 
 Each company gets its own isolated workspace, with Admin, Analyst and Viewer roles.

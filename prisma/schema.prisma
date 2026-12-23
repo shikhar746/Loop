@@ -103,6 +103,7 @@ model Feedback {
   @@index([workspaceId, sentiment])
   @@index([workspaceId, classificationStatus])
   @@index([importId])
+  @@index([workspaceId, importId, createdAt])
 }
 
 /// One CSV upload. Deleting it (undo) cascades to its feedback, theme links and embeddings.

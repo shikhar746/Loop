@@ -10,11 +10,14 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { ChannelLabel } from "@/components/app/channel-label";
+import { DateRangePicker, type DateRangeValue } from "@/components/app/date-range-picker";
+import { ImportFilter, importFilterLabel } from "@/components/app/import-filter";
 import { PageHeader } from "@/components/app/page-header";
 import { askLoop, toApiError } from "@/lib/api-client";
 import { errorMessage } from "@/lib/notify";
 import { cn } from "@/lib/utils";
-import { formatDate, formatRatio } from "@/lib/format";
+import { formatDate, formatRatio, parseDateParam } from "@/lib/format";
+import type { AskScope } from "@/lib/api-params";
 import type { AskCitation, AskResponse } from "@/lib/types";
 
 const SUGGESTIONS = [
@@ -27,6 +30,8 @@ const SUGGESTIONS = [
 type Turn = {
   id: string;
   question: string;
+  /** The files and dates chosen when it was asked, so a retry asks the same thing. */
+  scope: AskScope;
   state: "pending" | "done" | "error";
   response?: AskResponse;
   error?: { message: string; ai: boolean };
@@ -48,6 +53,8 @@ function markerMap(answer: string, citations: AskCitation[]): Map<string, number
 export function AskView() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
+  const [importIds, setImportIds] = useState<string[]>([]);
+  const [dates, setDates] = useState<DateRangeValue>({});
   const [inputError, setInputError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const busy = turns.some((t) => t.state === "pending");
@@ -56,9 +63,9 @@ export function AskView() {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [turns]);
 
-  async function run(id: string, question: string) {
+  async function run(id: string, question: string, scope: AskScope) {
     try {
-      const response = await askLoop(question);
+      const response = await askLoop(question, scope);
       setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, state: "done", response } : t)));
     } catch (err) {
       const e = toApiError(err);
@@ -82,14 +89,15 @@ export function AskView() {
     }
     setInputError(null);
     const id = `${Date.now()}`;
-    setTurns((ts) => [...ts, { id, question: q, state: "pending" }]);
+    const scope: AskScope = { ...dates, ...(importIds.length ? { importIds } : {}) };
+    setTurns((ts) => [...ts, { id, question: q, scope, state: "pending" }]);
     setDraft("");
-    void run(id, q);
+    void run(id, q, scope);
   }
 
   function retry(turn: Turn) {
     setTurns((ts) => ts.map((t) => (t.id === turn.id ? { ...t, state: "pending", error: undefined } : t)));
-    void run(turn.id, turn.question);
+    void run(turn.id, turn.question, turn.scope);
   }
 
   return (
@@ -143,6 +151,11 @@ export function AskView() {
           <Label htmlFor="ask-input" className="sr-only">
             Your question
           </Label>
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <span className="eyebrow">Answer from</span>
+            <ImportFilter value={importIds} onChange={setImportIds} className="h-8 max-w-60 text-xs" />
+            <DateRangePicker value={dates} onChange={setDates} label="Feedback dates" className="h-8 text-xs" />
+          </div>
           <div className="flex items-end gap-2">
             <Textarea
               id="ask-input"
@@ -176,11 +189,20 @@ export function AskView() {
   );
 }
 
+/** "2 files · Sep 1 – Sep 30", or "" when the question covered everything. */
+function scopeText({ importIds, from, to }: AskScope): string {
+  const parts = importIds ? [importFilterLabel(importIds)] : [];
+  const [start, end] = [parseDateParam(from), parseDateParam(to)];
+  if (start && end) parts.push(from === to ? formatDate(start) : `${formatDate(start)} – ${formatDate(end)}`);
+  return parts.join(" · ");
+}
+
 function TurnView({ turn, onRetry }: { turn: Turn; onRetry: () => void }) {
   return (
     <article className="space-y-3">
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end gap-1">
         <p className="max-w-[85%] rounded-2xl rounded-br-sm bg-secondary px-4 py-2.5 text-[0.95rem]">{turn.question}</p>
+        {scopeText(turn.scope) && <p className="text-xs text-muted-foreground">Only from: {scopeText(turn.scope)}</p>}
       </div>
       {turn.state === "pending" && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
@@ -201,12 +223,12 @@ function TurnView({ turn, onRetry }: { turn: Turn; onRetry: () => void }) {
           </AlertDescription>
         </Alert>
       )}
-      {turn.state === "done" && turn.response && <Answer turnId={turn.id} response={turn.response} />}
+      {turn.state === "done" && turn.response && <Answer turnId={turn.id} response={turn.response} scoped={scopeText(turn.scope) !== ""} />}
     </article>
   );
 }
 
-function Answer({ turnId, response }: { turnId: string; response: AskResponse }) {
+function Answer({ turnId, response, scoped }: { turnId: string; response: AskResponse; scoped: boolean }) {
   const [flash, setFlash] = useState<number | null>(null);
 
   if (response.insufficientEvidence) {
@@ -214,7 +236,9 @@ function Answer({ turnId, response }: { turnId: string; response: AskResponse })
       <Alert>
         <Info className="size-4" aria-hidden="true" />
         <AlertTitle>Not enough matching feedback to answer that.</AlertTitle>
-        <AlertDescription className="text-muted-foreground">Try rephrasing, or import more feedback first.</AlertDescription>
+        <AlertDescription className="text-muted-foreground">
+          {scoped ? "Try rephrasing, or pick more files or a wider date range." : "Try rephrasing, or import more feedback first."}
+        </AlertDescription>
       </Alert>
     );
   }

@@ -4,6 +4,7 @@ import {
   CHANNELS,
   channelSchema,
   feedbackStatusSchema,
+  importIdsParamSchema,
   isoDate,
   isoDateEnd,
   paginationSchema,
@@ -21,6 +22,7 @@ export const feedbackFiltersSchema = z.object({
   status: feedbackStatusSchema.optional(),
   from: isoDate.optional(),
   to: isoDateEnd.optional(),
+  importIds: importIdsParamSchema.optional(),
 });
 export type FeedbackFilters = z.infer<typeof feedbackFiltersSchema>;
 

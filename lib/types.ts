@@ -99,6 +99,8 @@ export type TrendsResponse = {
   period: "7d" | "30d" | "90d";
   bucket: "day" | "week";
   range: { previousStart: string; currentStart: string; end: string };
+  /** false: the chosen files have no feedback before this period, so there is nothing to compare with. */
+  comparable: boolean;
   buckets: string[];
   themes: ThemeTrend[];
   chartData: Record<string, string | number>[];

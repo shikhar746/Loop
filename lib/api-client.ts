@@ -1,5 +1,5 @@
 // Typed fetch wrapper for the LOOP REST API: one function per endpoint, all errors as ApiError.
-import type { AnalyticsQuery, FeedbackListParams, ThemeListParams, TrendsParams } from "@/lib/api-params";
+import type { AnalyticsQuery, AskScope, FeedbackListParams, ThemeListParams, TrendsParams } from "@/lib/api-params";
 import type {
   AnalyticsResponse,
   AskResponse,
@@ -255,8 +255,8 @@ export const getAnalytics = (q: AnalyticsQuery, signal?: AbortSignal) =>
   request<AnalyticsResponse>(paths.analytics(q), { signal });
 
 /** #26 POST /api/insights/ask */
-export const askLoop = (question: string, signal?: AbortSignal) =>
-  request<AskResponse>("/api/insights/ask", { method: "POST", json: { question }, signal });
+export const askLoop = (question: string, scope: AskScope = {}, signal?: AbortSignal) =>
+  request<AskResponse>("/api/insights/ask", { method: "POST", json: { question, ...scope }, signal });
 
 // ---- Reports ----
 
@@ -265,7 +265,7 @@ export const getReports = (q: { page?: number; pageSize?: number } = {}, signal?
   request<Paginated<ReportListItem>>(paths.reports(q), { signal });
 
 /** #28 POST /api/reports */
-export const createReport = (input: { periodStart: string; periodEnd: string; title?: string }) =>
+export const createReport = (input: { periodStart: string; periodEnd: string; title?: string; importIds?: string[] }) =>
   request<Report>("/api/reports", { method: "POST", json: input });
 
 /** #29 GET /api/reports/[id] */

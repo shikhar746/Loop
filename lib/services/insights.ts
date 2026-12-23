@@ -5,25 +5,30 @@ import type { AskInput, AskResponse } from "../validators/insights";
 
 const NO_EVIDENCE_ANSWER =
   "I couldn't find feedback in this workspace that addresses that question. Try rephrasing it, or import more feedback first.";
+const NO_EVIDENCE_IN_SCOPE_ANSWER =
+  "I couldn't find feedback in the selected files and dates that addresses that question. Try rephrasing it, or widen the selection.";
 
 /**
  * Ask LOOP: retrieve then answer.
- * 1. Embed the question and pull the 12 nearest feedback items in this workspace (weak matches dropped).
+ * 1. Embed the question and pull the 12 nearest feedback items in this workspace, limited to the chosen files and
+ *    dates if any (weak matches dropped).
  * 2. Nothing relevant → insufficientEvidence without calling Claude.
  * 3. Otherwise Claude answers only from items labelled [F1]..[Fn]; we keep only labels we actually supplied.
  */
 export async function askLoop(workspaceId: string, input: AskInput): Promise<AskResponse> {
-  const queryVector = await embedQuery(input.question);
-  const matches = await searchSimilarFeedback(workspaceId, queryVector);
+  const { question, ...scope } = input;
+  const queryVector = await embedQuery(question);
+  const matches = await searchSimilarFeedback(workspaceId, queryVector, scope);
 
   if (matches.length === 0) {
-    return { answer: NO_EVIDENCE_ANSWER, citations: [], insufficientEvidence: true };
+    const scoped = Boolean(scope.importIds || scope.from || scope.to);
+    return { answer: scoped ? NO_EVIDENCE_IN_SCOPE_ANSWER : NO_EVIDENCE_ANSWER, citations: [], insufficientEvidence: true };
   }
 
   const labelled = matches.map((m, i) => ({ ...m, label: `F${i + 1}` }));
   const byLabel = new Map(labelled.map((m) => [m.label, m]));
 
-  const output = await answerFromFeedback(input.question, labelled);
+  const output = await answerFromFeedback(question, labelled);
 
   // Keep only real labels, in the order Claude cited them, once each.
   const cited: string[] = [];

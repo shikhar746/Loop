@@ -255,6 +255,9 @@ GET {{baseUrl}}/api/themes/trends?period=7d&bucket=day
 ### Trends, 90 days by week
 GET {{baseUrl}}/api/themes/trends?period=90d&bucket=week
 
+### Trends for custom dates, only feedback that isn't from a CSV (importIds is comma-separated; "none" = not from a file)
+GET {{baseUrl}}/api/themes/trends?from=2026-09-01&to=2026-09-30&importIds=none
+
 ###############################################################################
 # Analytics, Ask LOOP, Reports
 ###############################################################################
@@ -271,6 +274,12 @@ Content-Type: application/json
 
 { "question": "Why are customers upset about billing this week?" }
 
+### Ask LOOP, limited to some files and dates (ids come from GET /api/imports)
+POST {{baseUrl}}/api/insights/ask
+Content-Type: application/json
+
+{ "question": "Why are customers upset about billing?", "importIds": ["none"], "from": "2026-09-01", "to": "2026-09-30" }
+
 ### Ask LOOP: something the feedback can't answer → insufficientEvidence
 POST {{baseUrl}}/api/insights/ask
 Content-Type: application/json
@@ -283,6 +292,12 @@ POST {{baseUrl}}/api/reports
 Content-Type: application/json
 
 { "periodStart": "2026-09-03", "periodEnd": "2026-10-03", "title": "VoC: last 30 days" }
+
+### Report on some files only (ANALYST+)
+POST {{baseUrl}}/api/reports
+Content-Type: application/json
+
+{ "periodStart": "2026-09-03", "periodEnd": "2026-10-03", "importIds": ["none"] }
 
 ### List reports
 GET {{baseUrl}}/api/reports

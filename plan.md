@@ -1,6 +1,6 @@
 # LOOP improvement plan
 
-Status: steps 1 to 3 are done, the rest is planned. Tick a box only when the change is merged and tested.
+Status: steps 1 to 4 are done (one timing test is open in step 4), the rest is planned. Tick a box only when the change is merged and tested.
 
 ## How LOOP works today
 
@@ -62,13 +62,13 @@ The team then gets:
 
 ### 4. Choose which files and dates to analyse
 
-- [ ] Add a file picker and date range to Ask LOOP, then to trends and reports.
-- [ ] Add a B-tree index on `Feedback ("workspaceId", "importId", "createdAt")`.
-- [ ] Count the selected rows, then choose the search:
+- [x] Add a file picker and date range to Ask LOOP, then to trends and reports.
+- [x] Add a B-tree index on `Feedback ("workspaceId", "importId", "createdAt")`.
+- [x] Count the selected rows, then choose the search:
   - **Up to about 10,000 rows:** filter first, then compare every selected embedding. Exact. Select the rows in a `MATERIALIZED` CTE so Postgres doesn't use HNSW.
   - **More than that:** HNSW with pgvector iterative scan (0.8+), so the filter doesn't leave too few results.
-- [ ] Time both routes and adjust the 10,000 starting value.
-- [ ] Keep the `workspaceId` filter on every query, including file selection.
+- [ ] Time both routes and adjust the 10,000 starting value. Exact search took about 70 ms on 5,000 rows locally. At that size Postgres skips the HNSW index by itself, so the limit still needs a test on a larger dataset.
+- [x] Keep the `workspaceId` filter on every query, including file selection.
 
 **Done when:** a question limited to 3 files never cites a review from another file.
 

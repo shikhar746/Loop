@@ -12,13 +12,16 @@ import {
   SENTIMENT_LABELS,
 } from "@/lib/format";
 import type { Report, ReportQuote, Sentiment } from "@/lib/types";
+import type { ReportScope } from "@/lib/validators/reports";
 
 /**
  * The Voice-of-Customer document. Every number comes from contentJson.stats; the narrative only
  * supplies prose. `print` swaps to dark-on-white with page breaks before major sections.
  */
 export function ReportDocument({ report, print = false }: { report: Report; print?: boolean }) {
-  const { stats, narrative } = report.contentJson;
+  const { stats, narrative, scope } = report.contentJson;
+  // Older reports don't have the flag; they always covered all feedback.
+  const comparable = stats.comparable !== false;
   const quotesById = new Map<string, ReportQuote & { theme: string }>();
   for (const t of stats.topThemes) for (const q of t.candidateQuotes) quotesById.set(q.id, { ...q, theme: t.name });
   const quotes = narrative.quoteIds.flatMap((id) => (quotesById.has(id) ? [quotesById.get(id)!] : []));
@@ -49,9 +52,12 @@ export function ReportDocument({ report, print = false }: { report: Report; prin
         </h1>
         <p className={cn("text-sm", muted)}>
           {report.title} · Generated {formatDate(report.createdAt)}
-          {report.generatedBy ? ` by ${report.generatedBy.name}` : ""} · Compared with{" "}
-          {formatPeriod(stats.previousPeriod.start, stats.previousPeriod.end)}
+          {report.generatedBy ? ` by ${report.generatedBy.name}` : ""} ·{" "}
+          {comparable
+            ? `Compared with ${formatPeriod(stats.previousPeriod.start, stats.previousPeriod.end)}`
+            : "No earlier data to compare with"}
         </p>
+        {scope && <p className={cn("break-words text-sm", muted)}>Only feedback from: {scopeLabel(scope)}</p>}
       </header>
 
       <section aria-labelledby="exec" className="space-y-3">
@@ -65,12 +71,12 @@ export function ReportDocument({ report, print = false }: { report: Report; prin
 
       {/* Stat row: numbers only from stats */}
       <dl className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-xl border sm:grid-cols-4", rule, print ? "bg-zinc-300" : "bg-border")}>
-        <Stat print={print} label="Feedback" value={formatNumber(stats.totals.current)} delta={stats.totals.changePct} />
+        <Stat print={print} label="Feedback" value={formatNumber(stats.totals.current)} delta={comparable ? stats.totals.changePct : undefined} />
         <Stat
           print={print}
           label="Negative"
           value={formatPct(pctNeg)}
-          note={`was ${formatPct(prevPctNeg)}`}
+          note={comparable ? `was ${formatPct(prevPctNeg)}` : undefined}
         />
         <Stat print={print} label="Spiking themes" value={formatNumber(stats.spikingThemes.length)} />
         <Stat
@@ -121,8 +127,14 @@ export function ReportDocument({ report, print = false }: { report: Report; prin
                   <td className="px-4 py-3 text-right font-mono">{formatNumber(t.current)}</td>
                   <td className={cn("px-4 py-3 text-right font-mono", muted)}>{formatNumber(t.previous)}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right font-mono">
-                    <ChangeIcon pct={t.changePct} />
-                    {formatChange(t.changePct)}
+                    {comparable ? (
+                      <>
+                        <ChangeIcon pct={t.changePct} />
+                        {formatChange(t.changePct)}
+                      </>
+                    ) : (
+                      "—"
+                    )}
                   </td>
                 </tr>
               ))}
@@ -144,10 +156,12 @@ export function ReportDocument({ report, print = false }: { report: Report; prin
               <li key={s} className={cn("rounded-lg border p-3", rule)}>
                 <p className={eyebrow}>{SENTIMENT_LABELS[s]}</p>
                 <p className="mt-1 font-mono text-2xl tabular">{formatNumber(d.current)}</p>
-                <p className={cn("font-mono text-xs tabular", muted)}>
-                  <ChangeIcon pct={d.changePct} />
-                  {formatChange(d.changePct)} vs {formatNumber(d.previous)}
-                </p>
+                {comparable && (
+                  <p className={cn("font-mono text-xs tabular", muted)}>
+                    <ChangeIcon pct={d.changePct} />
+                    {formatChange(d.changePct)} vs {formatNumber(d.previous)}
+                  </p>
+                )}
               </li>
             );
           })}
@@ -223,6 +237,12 @@ export function ReportDocument({ report, print = false }: { report: Report; prin
       </section>
     </article>
   );
+}
+
+function scopeLabel({ fileCount, fileNames, includesNoFile }: ReportScope): string {
+  // Shared links carry the count but not the names.
+  const files = fileNames.length ? fileNames.join(", ") : fileCount ? `${fileCount} ${fileCount === 1 ? "file" : "files"}` : "";
+  return [files, includesNoFile ? "items not from a file" : ""].filter(Boolean).join(", ");
 }
 
 function ChangeIcon({ pct }: { pct: number | null }) {

@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DateRangePicker, type DateRangeValue } from "@/components/app/date-range-picker";
+import { ImportFilter } from "@/components/app/import-filter";
 import { createReport, toApiError } from "@/lib/api-client";
 import { errorMessage } from "@/lib/notify";
 import { presetRange } from "@/lib/format";
@@ -32,6 +33,7 @@ export function GenerateReportDialog() {
   const [open, setOpen] = useState(false);
   const [preset, setPreset] = useState<Preset>("7");
   const [custom, setCustom] = useState<DateRangeValue>({});
+  const [importIds, setImportIds] = useState<string[]>([]);
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
@@ -53,7 +55,12 @@ export function GenerateReportDialog() {
     setBusy(true);
     setError(null);
     try {
-      const report = await createReport({ periodStart: range.from, periodEnd: range.to, title: title.trim() || undefined });
+      const report = await createReport({
+        periodStart: range.from,
+        periodEnd: range.to,
+        title: title.trim() || undefined,
+        importIds: importIds.length ? importIds : undefined,
+      });
       setOpen(false);
       router.push(`/reports/${report.id}`);
     } catch (err) {
@@ -114,6 +121,10 @@ export function GenerateReportDialog() {
                 <DateRangePicker value={custom} onChange={setCustom} label="Report period" placeholder="Pick a start and end date" className="w-full" />
               )}
               {error?.fields.periodEnd && <p className="text-xs text-destructive">{error.fields.periodEnd}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="report-files">Feedback from</Label>
+              <ImportFilter id="report-files" value={importIds} onChange={setImportIds} className="w-full" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="report-title">Title (optional)</Label>

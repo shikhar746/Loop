@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { AppError, notFound } from "../http";
+import { scopeWhereSql } from "../scope-sql";
 import { SENTIMENTS } from "../validators/common";
 import type { CreateThemeInput, ThemeListQuery, TrendsQuery, UpdateThemeInput } from "../validators/themes";
 import { feedbackInclude, toFeedbackDto } from "./feedback-dto";
@@ -213,19 +214,21 @@ function truncUtc(date: Date, bucket: TrendsQuery["bucket"]): Date {
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 
 export async function getThemeTrends(workspaceId: string, query: TrendsQuery) {
-  const days = PERIOD_DAYS[query.period];
-  const end = new Date();
-  const currentStart = new Date(end.getTime() - days * DAY_MS);
-  const previousStart = new Date(end.getTime() - 2 * days * DAY_MS);
+  const now = new Date();
+  const end = query.to && query.to < now ? query.to : now;
+  const currentStart = query.from ?? new Date(end.getTime() - PERIOD_DAYS[query.period] * DAY_MS);
+  const previousStart = new Date(2 * currentStart.getTime() - end.getTime());
+  // Both periods look at the same files, so a change is never just "a file was added".
+  const inCurrent = scopeWhereSql(workspaceId, { importIds: query.importIds, from: currentStart, to: end });
+  const inBoth = scopeWhereSql(workspaceId, { importIds: query.importIds, from: previousStart, to: end });
 
-  const [themes, seriesRows, totals] = await Promise.all([
+  const [themes, seriesRows, totals, earlier] = await Promise.all([
     db.theme.findMany({ where: { workspaceId }, select: { id: true, name: true, color: true } }),
     db.$queryRaw<{ themeId: string; bucket: Date; count: number }[]>`
       SELECT ft."themeId", date_trunc(${query.bucket}, f."createdAt") AS "bucket", COUNT(*)::int AS "count"
       FROM "FeedbackTheme" ft
       JOIN "Feedback" f ON f."id" = ft."feedbackId"
-      WHERE f."workspaceId" = ${workspaceId}
-        AND f."createdAt" >= ${currentStart} AND f."createdAt" <= ${end}
+      WHERE ${inCurrent}
       GROUP BY 1, 2`,
     db.$queryRaw<{ themeId: string; current: number; previous: number }[]>`
       SELECT ft."themeId",
@@ -233,10 +236,13 @@ export async function getThemeTrends(workspaceId: string, query: TrendsQuery) {
              COUNT(*) FILTER (WHERE f."createdAt" < ${currentStart})::int AS "previous"
       FROM "FeedbackTheme" ft
       JOIN "Feedback" f ON f."id" = ft."feedbackId"
-      WHERE f."workspaceId" = ${workspaceId}
-        AND f."createdAt" >= ${previousStart} AND f."createdAt" <= ${end}
+      WHERE ${inBoth}
       GROUP BY 1`,
+    db.$queryRaw<{ found: boolean }[]>`
+      SELECT EXISTS (SELECT 1 FROM "Feedback" f WHERE ${inBoth} AND f."createdAt" < ${currentStart}) AS "found"`,
   ]);
+  // Chosen files with nothing before this period: every theme would look "up from zero", which isn't a spike.
+  const comparable = !query.importIds || Boolean(earlier[0]?.found);
 
   const buckets: string[] = [];
   const step = query.bucket === "week" ? 7 : 1;
@@ -260,7 +266,7 @@ export async function getThemeTrends(workspaceId: string, query: TrendsQuery) {
         current,
         previous,
         changePct: changePct(current, previous),
-        isSpiking: isSpiking(current, previous),
+        isSpiking: comparable && isSpiking(current, previous),
       };
     })
     .sort((a, b) => b.current - a.current || a.name.localeCompare(b.name));
@@ -276,6 +282,7 @@ export async function getThemeTrends(workspaceId: string, query: TrendsQuery) {
     period: query.period,
     bucket: query.bucket,
     range: { previousStart: previousStart.toISOString(), currentStart: currentStart.toISOString(), end: end.toISOString() },
+    comparable,
     buckets,
     themes: series,
     chartData,

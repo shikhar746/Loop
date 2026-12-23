@@ -12,8 +12,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { DateRangePicker } from "@/components/app/date-range-picker";
 import { EmptyState } from "@/components/app/empty-state";
 import { ErrorState } from "@/components/app/error-state";
+import { ImportFilter } from "@/components/app/import-filter";
 import { useMe } from "@/components/app/me-provider";
 import { PageHeader } from "@/components/app/page-header";
 import { SpikeBadge } from "@/components/app/status-badge";
@@ -40,9 +42,15 @@ export function TrendsView() {
 
   const p = searchParams.get("period");
   const b = searchParams.get("bucket");
+  const from = searchParams.get("from");
+  const to = searchParams.get("to");
+  const custom = from && to ? { from, to } : null;
+  const importIds = searchParams.get("importIds")?.split(",").filter(Boolean) ?? [];
   const query: TrendsParams = {
     period: p === "7d" || p === "90d" ? p : "30d",
     bucket: b === "week" ? "week" : "day",
+    ...custom,
+    importIds: importIds.join(",") || undefined,
   };
 
   const { data, error, loading, refetch } = useApi<TrendsResponse>(paths.themeTrends(query), (signal) =>
@@ -71,7 +79,8 @@ export function TrendsView() {
       />
 
       <div className={cn("flex flex-wrap items-center gap-3", r[0].className)} style={r[0].style}>
-        <Tabs value={query.period} onValueChange={(v) => set({ period: v === "30d" ? null : v })}>
+        {/* No tab is active while custom dates are set, so any of them can be clicked to go back. */}
+        <Tabs value={custom ? "" : query.period} onValueChange={(v) => set({ period: v === "30d" ? null : v, from: null, to: null })}>
           <TabsList aria-label="Period">
             {(["7d", "30d", "90d"] as const).map((v) => (
               <TabsTrigger key={v} value={v} className="font-mono text-xs">
@@ -80,6 +89,13 @@ export function TrendsView() {
             ))}
           </TabsList>
         </Tabs>
+        <DateRangePicker
+          value={custom ?? {}}
+          onChange={(r) => set({ from: r.from ?? null, to: r.to ?? null })}
+          label="Custom dates"
+          placeholder="Custom dates"
+        />
+        <ImportFilter value={importIds} onChange={(ids) => set({ importIds: ids.join(",") || null })} className="max-w-64" />
         <ToggleGroup
           type="single"
           value={query.bucket}
@@ -94,6 +110,11 @@ export function TrendsView() {
             By week
           </ToggleGroupItem>
         </ToggleGroup>
+        {data && !data.comparable && (
+          <p className="text-sm text-muted-foreground" role="status">
+            No earlier data from these files, so changes and spikes aren&apos;t shown.
+          </p>
+        )}
         {spiking.length > 0 && (
           <p className="flex items-center gap-2 text-sm text-spike" role="status">
             <Sparkle className="size-4" aria-hidden="true" />
@@ -196,7 +217,7 @@ export function TrendsView() {
                       <TableCell className="text-right font-mono">{formatNumber(t.current)}</TableCell>
                       <TableCell className="text-right font-mono text-muted-foreground">{formatNumber(t.previous)}</TableCell>
                       <TableCell className="text-right">
-                        <Change trend={t} />
+                        {data.comparable ? <Change trend={t} /> : <span className="text-xs text-muted-foreground">No earlier data</span>}
                       </TableCell>
                       <TableCell>{t.isSpiking && <SpikeBadge />}</TableCell>
                     </TableRow>

@@ -157,6 +157,20 @@ async function main() {
   const imports = await call("GET", "/api/imports", viewer);
   const listed = (imports.data as { items: Json[] }).items.find((i) => i.id === importId);
   check("viewer: GET /api/imports lists it with 2 items", imports.status === 200 && listed?.feedbackCount === 2);
+
+  // Limiting analysis to chosen files: only their rows, and never another workspace's
+  const total = async (cookie: string, query: string) =>
+    ((await call("GET", `/api/feedback?${query}`, cookie)).data as { total: number }).total;
+  check("viewer: feedback limited to one file → its 2 items", (await total(viewer, `importIds=${importId}`)) === 2);
+  check("viewer: items not from a file exclude it", (await total(viewer, `importIds=none&q=${marker}`)) === 0);
+  check("globex: an Acme import id returns nothing", (await total(globex, `importIds=${importId}`)) === 0);
+  const fileTrends = await call("GET", `/api/themes/trends?importIds=${importId}`, viewer);
+  check("viewer: trends for a brand-new file → no earlier data, no spikes", fileTrends.status === 200 && (fileTrends.data as Json).comparable === false);
+  const halfRange = await call("GET", "/api/themes/trends?from=2026-09-01", viewer);
+  check("trends with only one date → 400", halfRange.status === 400, `got ${halfRange.status}`);
+  const crossReport = await call("POST", "/api/reports", globex, { periodStart: "2026-01-01", periodEnd: new Date().toISOString().slice(0, 10), importIds: [importId] });
+  check("globex: report on an Acme import → 400, nothing to report on", crossReport.status === 400, `got ${crossReport.status}`);
+
   const viewerUndo = await call("DELETE", `/api/imports/${importId}`, viewer);
   check("viewer: DELETE /api/imports/[id] → 403", viewerUndo.status === 403, `got ${viewerUndo.status}`);
   const crossUndo = await call("DELETE", `/api/imports/${importId}`, globex);

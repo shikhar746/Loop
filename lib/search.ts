@@ -4,12 +4,15 @@ import { z } from "zod";
 import { db } from "./db";
 import { env } from "./env";
 import { aiUnavailable } from "./http";
+import { scopeWhereSql, type FeedbackScope } from "./scope-sql";
 
 const VOYAGE_URL = "https://api.voyageai.com/v1/embeddings";
 export const EMBED_BATCH_SIZE = 8;
 /** Matches below this cosine similarity are treated as unrelated to the question. */
 export const MIN_SIMILARITY = 0.3;
 export const ASK_TOP_K = 12;
+/** Up to this many selected rows, compare the question with every one. Above it, use the HNSW index. */
+export const EXACT_SEARCH_MAX_ROWS = 10_000;
 
 const voyageResponseSchema = z.object({
   data: z.array(z.object({ embedding: z.array(z.number()), index: z.number().int() })),
@@ -95,21 +98,78 @@ export type SimilarFeedback = {
   similarity: number;
 };
 
-/** Top-k nearest feedback in one workspace by cosine distance, dropping weak matches. */
+/** Rows with an embedding in the selection, counted only as far as the exact-search limit. */
+async function isSmallSelection(workspaceId: string, scope: FeedbackScope): Promise<boolean> {
+  const rows = await db.$queryRaw<{ n: number }[]>(Prisma.sql`
+    SELECT COUNT(*)::int AS "n" FROM (
+      SELECT 1 FROM "Feedback" f JOIN "Embedding" e ON e."feedbackId" = f."id"
+      WHERE ${scopeWhereSql(workspaceId, scope)} AND e."workspaceId" = ${workspaceId}
+      LIMIT ${EXACT_SEARCH_MAX_ROWS + 1}
+    ) selected`);
+  return (rows[0]?.n ?? 0) <= EXACT_SEARCH_MAX_ROWS;
+}
+
+/**
+ * Exact: filter first, then measure every selected row. MATERIALIZED stops Postgres from folding the filter into
+ * an HNSW scan, which looks at the nearest rows of every workspace and can filter most of them away.
+ */
+export async function searchExact(
+  workspaceId: string,
+  queryVector: number[],
+  scope: FeedbackScope,
+  limit: number,
+): Promise<SimilarFeedback[]> {
+  const vec = toVectorLiteral(queryVector);
+  return db.$queryRaw<SimilarFeedback[]>(Prisma.sql`
+    WITH scored AS MATERIALIZED (
+      SELECT f."id", e."vector" <=> ${vec}::vector AS "distance"
+      FROM "Feedback" f
+      JOIN "Embedding" e ON e."feedbackId" = f."id"
+      WHERE ${scopeWhereSql(workspaceId, scope)} AND e."workspaceId" = ${workspaceId}
+    ), nearest AS (
+      SELECT "id", "distance" FROM scored ORDER BY "distance" LIMIT ${limit}
+    )
+    SELECT f."id", f."content", f."channel"::text AS "channel", f."customerLabel", f."createdAt",
+           (1 - n."distance")::float8 AS "similarity"
+    FROM nearest n
+    JOIN "Feedback" f ON f."id" = n."id" AND f."workspaceId" = ${workspaceId}
+    ORDER BY n."distance"`);
+}
+
+/**
+ * Approximate: HNSW, for large selections. The iterative scan (pgvector 0.8+) keeps reading the index until enough
+ * rows pass the filter. SET LOCAL ends with the transaction, so it can't leak to other requests on the pooler.
+ */
+export async function searchApproximate(
+  workspaceId: string,
+  queryVector: number[],
+  scope: FeedbackScope,
+  limit: number,
+): Promise<SimilarFeedback[]> {
+  const vec = toVectorLiteral(queryVector);
+  const [, rows] = await db.$transaction([
+    db.$executeRaw`SET LOCAL hnsw.iterative_scan = strict_order`,
+    db.$queryRaw<SimilarFeedback[]>(Prisma.sql`
+      SELECT f."id", f."content", f."channel"::text AS "channel", f."customerLabel", f."createdAt",
+             (1 - (e."vector" <=> ${vec}::vector))::float8 AS "similarity"
+      FROM "Embedding" e
+      JOIN "Feedback" f ON f."id" = e."feedbackId"
+      WHERE ${scopeWhereSql(workspaceId, scope)} AND e."workspaceId" = ${workspaceId}
+      ORDER BY e."vector" <=> ${vec}::vector
+      LIMIT ${limit}`),
+  ]);
+  return rows;
+}
+
+/** Nearest feedback to a question within one workspace and scope, dropping weak matches. */
 export async function searchSimilarFeedback(
   workspaceId: string,
   queryVector: number[],
+  scope: FeedbackScope = {},
   limit = ASK_TOP_K,
   minSimilarity = MIN_SIMILARITY,
 ): Promise<SimilarFeedback[]> {
-  const vec = toVectorLiteral(queryVector);
-  const rows = await db.$queryRaw<SimilarFeedback[]>(Prisma.sql`
-    SELECT f."id", f."content", f."channel"::text AS "channel", f."customerLabel", f."createdAt",
-           (1 - (e."vector" <=> ${vec}::vector))::float8 AS "similarity"
-    FROM "Embedding" e
-    JOIN "Feedback" f ON f."id" = e."feedbackId"
-    WHERE e."workspaceId" = ${workspaceId} AND f."workspaceId" = ${workspaceId}
-    ORDER BY e."vector" <=> ${vec}::vector
-    LIMIT ${limit}`);
+  const search = (await isSmallSelection(workspaceId, scope)) ? searchExact : searchApproximate;
+  const rows = await search(workspaceId, queryVector, scope, limit);
   return rows.filter((r) => r.similarity >= minSimilarity);
 }

@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { isoDate, isoDateEnd } from "./common";
+import { importIdsSchema, isoDate, isoDateEnd } from "./common";
 
 export const createReportSchema = z
   .object({
     periodStart: isoDate,
     periodEnd: isoDateEnd,
     title: z.string().trim().min(1).max(120).optional(),
+    importIds: importIdsSchema.optional(),
   })
   .refine((v) => v.periodEnd > v.periodStart, { message: "periodEnd must be after periodStart", path: ["periodEnd"] })
   .refine((v) => v.periodEnd.getTime() - v.periodStart.getTime() <= 366 * 86_400_000, {
@@ -59,6 +60,8 @@ export type ReportThemeStat = {
 export type ReportStats = {
   period: { start: string; end: string };
   previousPeriod: { start: string; end: string };
+  /** false: the chosen files have no feedback before this period, so changes mean nothing. Missing on older reports. */
+  comparable?: boolean;
   totals: CountDelta;
   sentiment: { POS: CountDelta; NEU: CountDelta; NEG: CountDelta; unclassified: number };
   topThemes: ReportThemeStat[];
@@ -66,4 +69,7 @@ export type ReportStats = {
   channelMix: { channel: string; count: number; pct: number }[];
 };
 
-export type ReportContent = { stats: ReportStats; narrative: ReportNarrative };
+/** The files a report was limited to. Missing = all feedback. Shared links get the count without the names. */
+export type ReportScope = { fileCount: number; fileNames: string[]; includesNoFile: boolean };
+
+export type ReportContent = { stats: ReportStats; narrative: ReportNarrative; scope?: ReportScope };

@@ -37,6 +37,19 @@ export const isoDateEnd = z
     return date;
   });
 
+/** In a file selection, stands for feedback that didn't come from a CSV (added by hand or simulated). */
+export const NO_FILE = "none";
+export const MAX_SELECTED_FILES = 50;
+
+/** File selection in a JSON body. */
+export const importIdsSchema = z.array(z.string().min(1).max(64)).min(1).max(MAX_SELECTED_FILES);
+
+/** File selection in a query string: comma-separated ids. */
+export const importIdsParamSchema = z
+  .string()
+  .transform((v) => [...new Set(v.split(",").map((id) => id.trim()).filter(Boolean))])
+  .pipe(importIdsSchema);
+
 export const idParamSchema = z.object({ id: z.string().min(1).max(64) });
 
 export const colorSchema = z
