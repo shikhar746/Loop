@@ -1,6 +1,6 @@
 # LOOP improvement plan
 
-Status: step 1 is done, the rest is planned. Tick a box only when the change is merged and tested.
+Status: steps 1 and 2 are done, the rest is planned. Tick a box only when the change is merged and tested.
 
 ## How LOOP works today
 
@@ -38,12 +38,12 @@ The team then gets:
 
 ### 2. Track, de-duplicate and undo CSV imports
 
-- [ ] Add an `Import` table: `workspaceId`, `fileName`, `fileHash`, `uploadedById`, `createdAt`.
-- [ ] Add to `Feedback`: an optional `importId` (cascade on delete) and an `extraFields` JSON column.
-- [ ] Make `(workspaceId, fileHash)` unique, so the same file can't be imported twice.
-- [ ] Create the `Import` row and its feedback rows in one transaction.
-- [ ] Warn about repeated rows across different files, but don't block them: two customers can both write "Great app".
-- [ ] Add an imports list with an undo button.
+- [x] Add an `Import` table: `workspaceId`, `fileName`, `fileHash`, `uploadedById`, `createdAt`.
+- [x] Add to `Feedback`: an optional `importId` (cascade on delete) and an `extraFields` JSON column.
+- [x] Make `(workspaceId, fileHash)` unique, so the same file can't be imported twice.
+- [x] Create the `Import` row and its feedback rows in one transaction.
+- [x] Warn about repeated rows across different files, but don't block them: two customers can both write "Great app".
+- [x] Add an imports list with an undo button.
 
 **Watch out:** create the migration with `--create-only` and delete the generated `DROP INDEX "Embedding_vector_hnsw_idx"` line.
 

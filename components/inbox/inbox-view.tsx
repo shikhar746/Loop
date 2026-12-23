@@ -22,6 +22,7 @@ import { AddFeedbackDialog } from "./add-feedback-dialog";
 import { FeedbackSheet } from "./feedback-sheet";
 import { FeedbackTable, FeedbackTableSkeleton } from "./feedback-table";
 import { ImportCsvDialog } from "./import-csv-dialog";
+import { ImportsDialog } from "./imports-dialog";
 import { FILTER_KEYS, readInboxParams } from "./inbox-params";
 import { InboxToolbar } from "./inbox-toolbar";
 import { SimulateMenu } from "./simulate-menu";
@@ -85,6 +86,12 @@ export function InboxView() {
                 Classify pending
               </Button>
               <SimulateMenu onSimulated={() => void classify.run()} disabled={classify.running} />
+              <ImportsDialog
+                onUndone={() => {
+                  list.refetch({ silent: true });
+                  themes.refetch({ silent: true });
+                }}
+              />
               <ImportCsvDialog onImported={() => void classify.run()} />
               <AddFeedbackDialog
                 onCreated={() => {

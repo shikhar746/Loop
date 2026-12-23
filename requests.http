@@ -172,6 +172,15 @@ content,channel,customer_label,created_at
 "App crashes when I open notifications",App review,,2026-09-22
 --LoopBoundary--
 
+### Send the import above a second time → 409 CONFLICT (same file)
+
+### List imports
+# @name imports
+GET {{baseUrl}}/api/imports
+
+### Undo the newest import (deletes the feedback it added)
+DELETE {{baseUrl}}/api/imports/{{imports.response.body.items[0].id}}
+
 ### Delete
 DELETE {{baseUrl}}/api/feedback/{{created.response.body.id}}
 

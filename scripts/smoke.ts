@@ -52,6 +52,13 @@ async function call(method: string, path: string, cookie?: string, body?: unknow
   return { status: res.status, data };
 }
 
+async function upload(cookie: string, fileName: string, csv: string) {
+  const form = new FormData();
+  form.set("file", new File([csv], fileName, { type: "text/csv" }));
+  const res = await fetch(`${BASE}/api/feedback/import`, { method: "POST", headers: { Cookie: cookie }, body: form });
+  return { status: res.status, data: (await res.json()) as unknown };
+}
+
 type Json = Record<string, unknown>;
 const errCode = (data: unknown) => ((data as { error?: { code?: string } })?.error?.code ?? "");
 
@@ -128,6 +135,35 @@ async function main() {
   check("analyst: PATCH own-workspace feedback → 200", patched.status === 200 && (patched.data as Json).status === "REVIEWED");
   const search = await call("GET", "/api/feedback?q=refund%20OR%20invoice&pageSize=5", viewer);
   check("viewer: full-text search q=refund OR invoice → 200", search.status === 200);
+
+  // CSV imports: tracked per file, refused twice, undone as a whole (cleans up after itself)
+  const marker = `smoke-${Date.now()}`;
+  const csv = `content,channel\n${marker} one,Support ticket\n${marker} two,NPS\n${marker} bad,carrier pigeon\n`;
+  const first = await upload(analyst, `${marker}.csv`, csv);
+  const importId = String((first.data as Json).importId ?? "");
+  check("analyst: import CSV → 2 imported, 1 failed", first.status === 200 && (first.data as Json).imported === 2 && (first.data as Json).failed === 1, JSON.stringify(first.data));
+  const repeat = await upload(analyst, "renamed.csv", csv);
+  check("analyst: same file again → 409 CONFLICT", repeat.status === 409 && errCode(repeat.data) === "CONFLICT", `got ${repeat.status}`);
+  const near = await upload(analyst, `${marker}-fixed.csv`, csv.replace("carrier pigeon", "NPS"));
+  check("analyst: corrected file → imported, 2 duplicates flagged", (near.data as Json).imported === 3 && (near.data as Json).duplicates === 2, JSON.stringify(near.data));
+  const other = await upload(globex, `${marker}.csv`, csv);
+  check("globex: same file in another workspace → 200, no duplicates", other.status === 200 && (other.data as Json).duplicates === 0, JSON.stringify(other.data));
+  const imports = await call("GET", "/api/imports", viewer);
+  const listed = (imports.data as { items: Json[] }).items.find((i) => i.id === importId);
+  check("viewer: GET /api/imports lists it with 2 items", imports.status === 200 && listed?.feedbackCount === 2);
+  const viewerUndo = await call("DELETE", `/api/imports/${importId}`, viewer);
+  check("viewer: DELETE /api/imports/[id] → 403", viewerUndo.status === 403, `got ${viewerUndo.status}`);
+  const crossUndo = await call("DELETE", `/api/imports/${importId}`, globex);
+  check("globex: undo Acme import → 404", crossUndo.status === 404, `got ${crossUndo.status}`);
+  const undone = await call("DELETE", `/api/imports/${importId}`, analyst);
+  check("analyst: undo import → 204", undone.status === 204, `got ${undone.status}`);
+  const again = await upload(analyst, `${marker}.csv`, csv);
+  check("analyst: re-upload after undo → imported again", again.status === 200 && (again.data as Json).imported === 2, JSON.stringify(again.data));
+  for (const [cookie, r] of [[analyst, near], [globex, other], [analyst, again]] as const) {
+    await call("DELETE", `/api/imports/${String((r.data as Json).importId)}`, cookie);
+  }
+  const leftovers = await call("GET", `/api/feedback?q=${marker}`, analyst);
+  check("analyst: undo removed every imported row", (leftovers.data as { total: number }).total === 0);
 
   // Read endpoints
   const analytics = await call("GET", "/api/analytics", viewer);

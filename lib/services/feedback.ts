@@ -1,11 +1,12 @@
 import "server-only";
+import { createHash, randomUUID } from "node:crypto";
 import Papa from "papaparse";
 import { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { env } from "../env";
 import { classifyFeedback, type Classification } from "../ai";
 import { embedTexts, storeEmbedding } from "../search";
-import { aiUnavailable, badRequest, notFound } from "../http";
+import { AppError, aiUnavailable, badRequest, conflict, notFound } from "../http";
 import { paginated } from "../validators/common";
 import {
   IMPORT_MAX_ROWS,
@@ -122,7 +123,41 @@ export async function deleteFeedback(workspaceId: string, id: string): Promise<v
 
 // ---- CSV import ----
 
-export async function importFeedbackCsv(workspaceId: string, csvText: string): Promise<ImportResult> {
+const importDateFmt = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+async function findImportByHash(workspaceId: string, fileHash: string) {
+  return db.import.findUnique({
+    where: { workspaceId_fileHash: { workspaceId, fileHash } },
+    select: { fileName: true, createdAt: true },
+  });
+}
+
+function alreadyImported(existing: { fileName: string; createdAt: Date } | null): AppError {
+  const when = existing ? ` as "${existing.fileName}" on ${importDateFmt.format(existing.createdAt)}` : "";
+  return conflict(`This file was already imported${when}. To import it again, undo that import first.`);
+}
+
+/** How many of these texts match feedback already in the workspace. Different customers can write the same words, so this only warns. */
+async function countExistingContent(workspaceId: string, contents: string[]): Promise<number> {
+  const existing = await db.feedback.findMany({
+    where: { workspaceId, content: { in: [...new Set(contents)] } },
+    distinct: ["content"],
+    select: { content: true },
+  });
+  const known = new Set(existing.map((e) => e.content));
+  return contents.filter((c) => known.has(c)).length;
+}
+
+export async function importFeedbackCsv(
+  workspaceId: string,
+  uploadedById: string,
+  file: { name: string; bytes: Uint8Array },
+): Promise<ImportResult> {
+  const fileHash = createHash("sha256").update(file.bytes).digest("hex");
+  const previous = await findImportByHash(workspaceId, fileHash);
+  if (previous) throw alreadyImported(previous);
+
+  const csvText = new TextDecoder().decode(file.bytes);
   const parsed = Papa.parse<Record<string, string>>(csvText.replace(/^﻿/, ""), {
     header: true,
     skipEmptyLines: "greedy",
@@ -144,6 +179,7 @@ export async function importFeedbackCsv(workspaceId: string, csvText: string): P
 
   const errors: ImportResult["errors"] = [];
   const valid: Prisma.FeedbackCreateManyInput[] = [];
+  const importId = randomUUID();
 
   parsed.data.forEach((raw, index) => {
     const row = index + 2; // +1 for the header line, +1 for 1-based numbering
@@ -159,6 +195,7 @@ export async function importFeedbackCsv(workspaceId: string, csvText: string): P
     }
     valid.push({
       workspaceId,
+      importId,
       content: result.data.content,
       channel: result.data.channel,
       customerLabel: result.data.customer_label,
@@ -167,8 +204,24 @@ export async function importFeedbackCsv(workspaceId: string, csvText: string): P
     });
   });
 
-  const { count } = valid.length ? await db.feedback.createMany({ data: valid }) : { count: 0 };
-  return { imported: count, failed: errors.length, errors };
+  // Nothing usable: don't record the import, so the file isn't blocked from a second try.
+  if (valid.length === 0) return { importId: null, imported: 0, duplicates: 0, failed: errors.length, errors };
+
+  const duplicates = await countExistingContent(workspaceId, valid.map((v) => v.content));
+  try {
+    // Batch transaction (not interactive): the import and its rows land together or not at all.
+    const [, created] = await db.$transaction([
+      db.import.create({ data: { id: importId, workspaceId, uploadedById, fileName: file.name.slice(0, 255), fileHash } }),
+      db.feedback.createMany({ data: valid }),
+    ]);
+    return { importId, imported: created.count, duplicates, failed: errors.length, errors };
+  } catch (err) {
+    // Two uploads of the same file racing: the unique index lets only one through.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      throw alreadyImported(await findImportByHash(workspaceId, fileHash));
+    }
+    throw err;
+  }
 }
 
 // ---- Simulator ----
@@ -214,6 +267,13 @@ async function saveClassification(workspaceId: string, feedbackId: string, resul
 
 export type ProcessOutcome = { succeeded: string[]; failed: string[] };
 
+/** The row was deleted (e.g. its import was undone) while the AI was working on it. */
+function isRowGone(err: unknown): boolean {
+  if (err instanceof AppError) return err.code === "NOT_FOUND";
+  // P2025: the update found no row. P2003: a theme link points at a feedback row that no longer exists.
+  return err instanceof Prisma.PrismaClientKnownRequestError && (err.code === "P2025" || err.code === "P2003");
+}
+
 /** Promise.allSettled with at most `limit` calls in flight (free-tier LLMs have low per-minute quotas). */
 async function settledWithLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
   const results: PromiseSettledResult<R>[] = new Array(items.length);
@@ -234,7 +294,8 @@ async function settledWithLimit<T, R>(items: T[], limit: number, fn: (item: T) =
 
 /**
  * Classifies (in parallel) then embeds (one batched Voyage call) up to 8 items. An item is DONE only
- * when both steps succeed; otherwise FAILED, keeping any earlier classification it had.
+ * when both steps succeed; otherwise FAILED, keeping any earlier classification it had. Items deleted
+ * while this runs are skipped: they count as neither.
  */
 export async function processItems(workspaceId: string, items: { id: string; content: string }[]): Promise<ProcessOutcome> {
   if (items.length === 0) return { succeeded: [], failed: [] };
@@ -257,6 +318,7 @@ export async function processItems(workspaceId: string, items: { id: string; con
       await saveClassification(workspaceId, items[i].id, result.value);
       classified.push(items[i]);
     } catch (err) {
+      if (isRowGone(err)) continue;
       console.error("[classify] failed to save classification", err instanceof Error ? err.message : err);
       failed.push(items[i].id);
     }
@@ -268,7 +330,7 @@ export async function processItems(workspaceId: string, items: { id: string; con
       const vectors = await embedTexts(classified.map((c) => c.content), "document");
       for (let i = 0; i < classified.length; i++) {
         const ok = await storeEmbedding(workspaceId, classified[i].id, vectors[i]);
-        (ok ? succeeded : failed).push(classified[i].id);
+        if (ok) succeeded.push(classified[i].id); // false: the row was deleted meanwhile
       }
     } catch {
       failed.push(...classified.map((c) => c.id));

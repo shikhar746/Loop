@@ -52,6 +52,7 @@ model Workspace {
   themes     Theme[]
   reports    Report[]
   embeddings Embedding[]
+  imports    Import[]
 }
 
 model User {
@@ -64,6 +65,7 @@ model User {
   workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   createdAt    DateTime  @default(now())
   reports      Report[]
+  imports      Import[]
 
   @@index([workspaceId])
 }
@@ -86,6 +88,11 @@ model Feedback {
   status               FeedbackStatus       @default(NEW)
   /// Settable on import so CSV history keeps its original dates.
   createdAt            DateTime             @default(now())
+  /// The CSV upload this row came from; null for manual and simulated feedback. Undoing the import deletes the row.
+  importId             String?
+  import               Import?              @relation(fields: [importId], references: [id], onDelete: Cascade)
+  /// CSV columns LOOP has no field for, e.g. a star rating.
+  extraFields          Json?
   updatedAt            DateTime             @updatedAt
   themes               FeedbackTheme[]
   embedding            Embedding?
@@ -95,6 +102,25 @@ model Feedback {
   @@index([workspaceId, channel])
   @@index([workspaceId, sentiment])
   @@index([workspaceId, classificationStatus])
+  @@index([importId])
+}
+
+/// One CSV upload. Deleting it (undo) cascades to its feedback, theme links and embeddings.
+model Import {
+  id           String     @id @default(cuid())
+  workspaceId  String
+  workspace    Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  fileName     String
+  /// SHA-256 of the uploaded bytes, so the same file can't be imported twice.
+  fileHash     String
+  /// Nullable so removing a member keeps the files they imported.
+  uploadedById String?
+  uploadedBy   User?      @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime   @default(now())
+  feedback     Feedback[]
+
+  @@unique([workspaceId, fileHash])
+  @@index([workspaceId, createdAt])
 }
 
 model Theme {

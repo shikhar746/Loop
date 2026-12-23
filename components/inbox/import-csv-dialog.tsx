@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CircleAlert, CircleCheck, FileUp, Upload } from "lucide-react";
+import { CircleAlert, CircleCheck, Copy, FileUp, Upload } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -106,6 +106,19 @@ export function ImportCsvDialog({ onImported }: { onImported: (result: ImportRes
                 <p className="mt-1 font-mono text-3xl tabular">{formatNumber(result.failed)}</p>
               </div>
             </div>
+            {result.duplicates > 0 && (
+              <Alert>
+                <Copy className="size-4" aria-hidden="true" />
+                <AlertTitle>
+                  {formatNumber(result.duplicates)} imported {result.duplicates === 1 ? "row matches" : "rows match"} existing
+                  feedback
+                </AlertTitle>
+                <AlertDescription>
+                  If this is a corrected copy of an earlier file, open Imports and undo the earlier one so rows aren&apos;t
+                  counted twice.
+                </AlertDescription>
+              </Alert>
+            )}
             {result.errors.length > 0 && (
               <div className="space-y-2">
                 <p className="text-sm font-medium">First problems</p>

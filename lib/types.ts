@@ -51,6 +51,18 @@ export type Feedback = {
 export type SimulateResponse = { created: number; ids: string[] };
 export type ProcessPendingResponse = { processed: number; failed: number; remaining: number };
 
+// ---- CSV imports ----
+
+export type ImportListItem = {
+  id: string;
+  fileName: string;
+  createdAt: string;
+  uploadedBy: { id: string; name: string } | null;
+  feedbackCount: number;
+  /** Items already marked reviewed or actioned. */
+  triagedCount: number;
+};
+
 // ---- Themes ----
 
 export type Theme = {

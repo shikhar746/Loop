@@ -23,5 +23,10 @@ export const POST = withHandler(async (req) => {
     throw badRequest("Upload a .csv file.");
   }
 
-  return json(await importFeedbackCsv(ctx.workspaceId, await file.text()));
+  return json(
+    await importFeedbackCsv(ctx.workspaceId, ctx.userId, {
+      name: file.name,
+      bytes: new Uint8Array(await file.arrayBuffer()),
+    }),
+  );
 });

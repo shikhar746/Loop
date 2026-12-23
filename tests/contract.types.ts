@@ -17,6 +17,7 @@ import type {
   simulateFeedback,
   updateFeedback,
 } from "@/lib/services/feedback";
+import type { listImports } from "@/lib/services/imports";
 import type { askLoop } from "@/lib/services/insights";
 import type { createMember, getMe, listMembers, signUp, updateMemberRole } from "@/lib/services/members";
 import type { createReport, getReport, listReports } from "@/lib/services/reports";
@@ -25,6 +26,7 @@ import type {
   AnalyticsResponse,
   AskResponse,
   Feedback,
+  ImportListItem,
   ImportResult,
   Me,
   Member,
@@ -71,6 +73,7 @@ export type Contracts = [
   Assert<Out<typeof updateFeedback>, Feedback>, // PATCH /api/feedback/[id]
   Assert<Out<typeof reclassifyFeedback>, Feedback>, // POST /api/feedback/[id]/classify
   Assert<Out<typeof importFeedbackCsv>, ImportResult>, // POST /api/feedback/import
+  Assert<Out<typeof listImports>, Paginated<ImportListItem>>, // GET /api/imports
   Assert<Out<typeof simulateFeedback>, SimulateResponse>, // POST /api/feedback/simulate
   Assert<Out<typeof processPending>, ProcessPendingResponse>, // POST /api/feedback/process-pending
   // themes

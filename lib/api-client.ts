@@ -4,6 +4,7 @@ import type {
   AnalyticsResponse,
   AskResponse,
   Feedback,
+  ImportListItem,
   ImportResult,
   Me,
   Member,
@@ -125,6 +126,8 @@ export const paths = {
   me: () => "/api/me",
   members: () => "/api/members",
   feedbackList: (q: FeedbackListParams) => withQuery("/api/feedback", q),
+  imports: (q: { page?: number; pageSize?: number } = {}) => withQuery("/api/imports", q),
+  import: (id: string) => `/api/imports/${encodeURIComponent(id)}`,
   feedback: (id: string) => `/api/feedback/${encodeURIComponent(id)}`,
   themes: (q: ThemeListParams = {}) => withQuery("/api/themes", q),
   theme: (id: string) => `/api/themes/${encodeURIComponent(id)}`,
@@ -200,6 +203,15 @@ export const classifyFeedback = (id: string) =>
 /** #18 POST /api/feedback/process-pending */
 export const processPending = () =>
   request<ProcessPendingResponse>("/api/feedback/process-pending", { method: "POST" });
+
+// ---- CSV imports ----
+
+/** #32 GET /api/imports */
+export const getImports = (q: { page?: number; pageSize?: number } = {}, signal?: AbortSignal) =>
+  request<Paginated<ImportListItem>>(paths.imports(q), { signal });
+
+/** #33 DELETE /api/imports/[id]: undoes the import, deleting every item it added. */
+export const undoImport = (id: string) => request<void>(paths.import(id), { method: "DELETE" });
 
 // ---- Themes ----
 

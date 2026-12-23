@@ -147,7 +147,11 @@ export const importRowSchema = z.object({
 export type ImportRow = z.infer<typeof importRowSchema>;
 
 export type ImportResult = {
+  /** null when no row was valid, so nothing was recorded. */
+  importId: string | null;
   imported: number;
+  /** Imported rows whose text was already in the workspace. A warning, not an error. */
+  duplicates: number;
   failed: number;
   errors: { row: number; message: string }[];
 };
