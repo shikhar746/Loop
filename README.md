@@ -41,6 +41,15 @@ Demo logins: `admin@loop.demo`, `analyst@loop.demo`, `viewer@loop.demo`, all usi
 | Add/edit feedback, manage themes, create and share reports | | ✓ | ✓ |
 | Manage members, delete themes and reports | | | ✓ |
 
+## Security
+
+- **Workspace isolation:** every query filters on the caller's `workspaceId`, and other workspaces' ids return 404.
+- **Row-level security (RLS):** Supabase gives each project a public web API that can read any table without RLS.
+  RLS is on for every LOOP table with no policies, so that API returns nothing. The app isn't affected, because it
+  connects to Postgres directly as the table owner.
+- **New tables need RLS too:** add `ALTER TABLE "Name" ENABLE ROW LEVEL SECURITY;` to the migration that creates one.
+  `npm run check` fails if it's missing.
+
 ## Checks
 
 ```bash

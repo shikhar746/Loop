@@ -26,6 +26,11 @@ LOOP is a multi-tenant AI customer-feedback intelligence platform.
   `tsx --conditions=react-server` so those imports resolve.
 - No `any`.
 
+## Row-level security
+Supabase's Data API can read any `public` table without RLS. Every migration that creates a table must also run
+`ALTER TABLE "Name" ENABLE ROW LEVEL SECURITY;` (no policies needed: the app connects as the owner).
+`tests/migrations.test.ts` checks this.
+
 ## Migrations gotcha
 Prisma can't model HNSW indexes, so any future `prisma migrate dev` will generate
 `DROP INDEX "Embedding_vector_hnsw_idx";`. Always create migrations with `--create-only` and delete that
