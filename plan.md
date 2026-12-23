@@ -1,6 +1,6 @@
 # LOOP improvement plan
 
-Status: planned, nothing below is built yet. Tick a box only when the change is merged and tested.
+Status: step 1 is done, the rest is planned. Tick a box only when the change is merged and tested.
 
 ## How LOOP works today
 
@@ -30,9 +30,9 @@ The team then gets:
 
 ### 1. Green tests and CI
 
-- [ ] In `tests/api-contract.test.ts`, sort routes static, then dynamic, then catch-all, as Next.js does. 8 tests fail today because `/api/feedback/import` is matched against `[id]`.
-- [ ] Give Vitest dummy env vars so `tests/backend-rules.test.ts` can load on a clean clone.
-- [ ] Add a GitHub Actions workflow that runs `npm run check` on every push.
+- [x] In `tests/api-contract.test.ts`, sort routes static, then dynamic, then catch-all, as Next.js does. 8 tests fail today because `/api/feedback/import` is matched against `[id]`.
+- [x] Give Vitest dummy env vars so `tests/backend-rules.test.ts` can load on a clean clone.
+- [x] Add a GitHub Actions workflow that runs `npm run check` on every push.
 
 **Done when:** a fresh clone passes `npm run check`, and CI is green.
 
