@@ -82,6 +82,16 @@ AI drafted the labels, and a person read and approved them.
 These are small samples, so a gap of a few points can be chance. To score the saved answers again, run `npm run eval`.
 To ask the AI again, run `npm run eval -- classify 10 --fresh`. Details are in [eval/README.md](eval/README.md).
 
+## Documentation
+
+| Page | Read it for |
+|---|---|
+| [Architecture](docs/architecture.md) | How the parts fit together, the main flows, decisions and known limits |
+| [API reference](docs/api.md) | Every endpoint, who may call it, errors and limits |
+| [Database](docs/database.md) | Tables, indexes, row-level security and safe migrations |
+| [Setup and deployment](docs/deployment.md) | Settings, Vercel, commands and troubleshooting |
+| [AI evaluation](eval/README.md) | How the AI's quality is measured |
+
 ## Project layout
 
 - `app/api/**`: thin route handlers (validate → check role → call service)
